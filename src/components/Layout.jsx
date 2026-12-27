@@ -27,6 +27,7 @@ const navigation = [
         links: [
             { title: 'Configuration', href: '/docs/configuration' },
             { title: 'Administration', href: '/docs/admin' },
+            { title: 'Securing your installation', href: '/docs/security' },
         ]
     },
   {
