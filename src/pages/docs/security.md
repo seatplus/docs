@@ -121,3 +121,7 @@ docker-compose ps
 ```
 
 The database and Redis rows must not show a mapping like `0.0.0.0:3306->3306/tcp`.
+
+## Reporting a vulnerability
+
+Do not open a public issue for a security vulnerability. Report it privately with the "Report a vulnerability" button in the Security tab of the affected repository. If you are not sure which repository is affected, use [github.com/seatplus/seatplus/security/advisories/new](https://github.com/seatplus/seatplus/security/advisories/new). Supported versions and the full process are described in the [security policy](https://github.com/seatplus/.github/blob/main/SECURITY.md).
