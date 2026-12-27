@@ -101,7 +101,7 @@ esi-wallet.read_corporation_wallets.v1
 
 Plugins can need more scopes. Add them only when you install such a plugin.
 
-Which of these scopes users are asked for is configured in Seatplus. See {% link href="ssoScopes" %}SSO Scopes{% /link %}.
+Which of these scopes users are asked for is configured in Seatplus. See {% link href="/docs/concepts/sso-scopes" %}ESI scopes and compliance{% /link %}.
 
 ## Production settings
 
