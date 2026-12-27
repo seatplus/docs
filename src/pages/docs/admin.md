@@ -50,6 +50,8 @@ php artisan s:a:s {character_name}
 ```
 
 ## Database Backups 
+Backups contain credentials. Read {% link href="security#backups" %}Securing your installation{% /link %} before you store or move them.
+
 To create a backup run
 ``` shell
 docker-compose exec mariadb sh -c 'exec mysqldump "$MARIADB_DATABASE" -u"$MARIADB_USER" -p"$MARIADB_PASSWORD"' | gzip > seatplus_backup.sql.gz

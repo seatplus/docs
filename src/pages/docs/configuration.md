@@ -35,9 +35,9 @@ your application in the
 1. Register your application on the EVE Online Developers portal for
    both Authentication and API Access.
    * Select the connection type to be of `Authentication & API Access`
-   * Select all Permissions (💡 these are all the scopes the application
-     could theoretically access, which are used by the end of the day is
-     configured later in seatplus).
+   * Select only the scopes Seatplus uses. You find the list in
+     {% link href="security#least-privilege-for-the-ccp-application" %}Securing your installation{% /link %}.
+     Which of them users are asked for is configured later in Seatplus.
    * Set your callback-url f.e.
      `https://seatplus.yourdomain.com/auth/eve/callback`
 
