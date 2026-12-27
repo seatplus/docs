@@ -16,32 +16,15 @@ its release notes and issue tracker.
 
 ## Installation
 
-Install it inside the php container of your running instance. `composer require` adds the package to
-your `src/composer.json`; `composer install` would not.
-
-```shell
-docker-compose exec php composer require seatplus/srp
-```
-
-Then run the migrations it ships:
-
-```shell
-docker-compose exec php php artisan migrate
-```
-
-Because the plugin adds new screens, restart the node container so its frontend assets are built:
-
-```shell
-docker-compose restart node
-```
-
-{% callout type="note" title="General package installation" %}
-[Administration tasks](/docs/admin#add-a-package) covers adding packages in more detail, including
-publishing assets and what to do when a package's UI does not appear.
+{% callout type="warning" title="Not available for Seatplus 5.2" %}
+The latest release of the plugin requires `seatplus/web` 3.x, so it cannot be installed in Seatplus 5.2.
+In 5.2, plugins are part of the image. You no longer install them with Composer in a running instance.
+See {% link href="/docs/admin#plugins" %}Plugins{% /link %}.
 {% /callout %}
 
-Finally, grant the permissions. The plugin adds its own, including `can submit srp requests` for
-members. Assign them through a control group as you would any other permission — see
+Once a release for 5.2 is available, install the plugin before granting its permissions. The plugin adds
+its own permissions, including `can submit srp requests` for members. Assign these permissions through a
+control group as you would any other permission. See
 [Permissions and control groups](/docs/concepts/permissions).
 
 ---

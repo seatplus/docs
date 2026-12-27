@@ -3,17 +3,15 @@ title: First run
 description: Sign in for the first time, claim the superuser permission, and do the five configuration steps that make a fresh instance actually work.
 ---
 
-A freshly installed Seatplus starts up empty and inert: nobody is an administrator, no ESI scopes are
-required, and nothing updates on its own. This page takes you from "the containers are running" to a
-working instance.
+A fresh Seatplus installation has no administrators and requires no ESI scopes. Nothing updates
+automatically. This page takes you from "the containers are running" to a working instance.
 
 {% .lead %}
 
-Before you start, you need [installation](/docs/installation) complete and your EVE application's
-`EVE_CLIENT_ID`, `EVE_CLIENT_SECRET` and `EVE_CALLBACK_URL` configured — see
-[Configuration](/docs/configuration). If the client id or secret is missing the login page shows a
-warning, but the Sign in button is still there and clicking it will fail against EVE SSO. A wrong
-`EVE_CALLBACK_URL` is not checked at all and fails the same way, so verify all three before you start.
+Before you start, you need [installation](/docs/installation) complete. The stack does not start without
+`EVE_CLIENT_ID` and `EVE_CLIENT_SECRET`, but it cannot check that they are correct. Seatplus sends EVE SSO
+the callback URL `APP_URL/auth/eve/callback`; if that differs from the one registered for your EVE
+application, the login fails at EVE. See [Configuration](/docs/configuration#esi).
 
 ---
 
@@ -32,22 +30,23 @@ card, and the sidebar is nearly empty — you have no permissions yet.
 
 ## 2. Claim superuser
 
-The `superuser` permission has to be granted from the command line, once, by whoever controls the
-server. Run this inside the php container:
+Whoever controls the server must grant the `superuser` permission once from the command line. If you
+granted the permission in the last step of the [installation](/docs/installation), skip ahead. Otherwise,
+run the following command from the installation directory on the server:
 
 ```shell
-docker-compose exec php php artisan seatplus:assign:superuser "Your Character Name"
+docker compose exec web php artisan seatplus:assign:superuser "Your Character Name"
 ```
 
-The command is interactive. It prints the accounts matching that character name with their user ids,
-asks which one should become superuser, and asks you to confirm. It then creates a managed control
-group called *Superuser* holding the `superuser` permission and puts your account in it.
+The interactive command lists the accounts that match the character name along with their user IDs. You
+choose which account should become the superuser and confirm your choice. The command then creates a
+managed control group called *Superuser* with the `superuser` permission and adds your account to the
+group.
 
 {% callout type="warning" title="This command works exactly once" %}
-If a superuser already exists, the command refuses to run and instead prints the accounts that
-currently hold `superuser`, so you know who to ask. Every subsequent administrator is appointed
-through the web interface by adding them to a control group — see
-[Permissions and control groups](/docs/concepts/permissions).
+If a superuser already exists, the command refuses to run and instead prints the accounts that currently
+hold `superuser`, so you know who to ask. To appoint additional administrators, use the web interface to
+add them to a control group. See [Permissions and control groups](/docs/concepts/permissions).
 {% /callout %}
 
 Reload the page. You now have the full sidebar, including **Settings**.
@@ -140,15 +139,11 @@ Full walkthrough, including a worked example:
 
 ## Optional: turn on onboarding
 
-If your instance is the front door for recruitment, enable the onboarding wizard so new users are
-asked to add their alts and shown your open job postings during their first minutes. Add to your
-`.env` and restart:
-
-```dotenv
-ONBOARDING=true
-```
-
-See [Server settings](/docs/server-settings).
+If you recruit through Seatplus, enable the onboarding wizard. In the first few minutes, the wizard asks
+new users to add their alts and shows them your open job postings. Put the setting in
+`compose.override.yaml`, not in `.env`. See
+{% link href="/docs/configuration#onboarding" %}Configuration{% /link %}. What the wizard does is
+described in [Server settings](/docs/server-settings#the-onboarding-wizard).
 
 ---
 

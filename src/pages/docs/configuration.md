@@ -1,138 +1,181 @@
 ---
 title: Configuration
-description: The environment variables in your .env file that you are most likely to change, and how to register the EVE application Seatplus authenticates against.
+description: The variables in your .env file, the reverse proxy choices, and how to register the EVE application Seatplus authenticates against.
 ---
 
-Seatplus is configured through the `.env` file in the root of your base-app checkout. The bootstrap script
-you ran during {% link href="/docs/installation" %}installation{% /link %} created it and filled in the
-essentials; this page covers the variables you are most likely to change afterwards.
+Configure Seatplus through the `.env` file in the installation directory. During
+{% link href="/docs/installation" %}installation{% /link %}, `./seatplus.sh install` created the file and
+filled in the secrets. This page explains every variable in the file.
 
 {% .lead %}
 
-Whenever you change `.env`, recreate the containers so they pick the new values up:
+After editing `.env`, apply your changes:
 
 ```shell
-docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+docker compose up -d --wait
 ```
 
----
-
-## Variables covered here
-
-This is not the complete list of variables in `.env` — it is the set this page explains. Where a
-default is shown as **—**, base-app does not ship one and the value comes from the container image or
-the application, so check your own `.env` rather than assuming.
-
-| Variable                 | Purpose                                                        | Default            |
-| :----------------------- | :------------------------------------------------------------- | :----------------- |
-| `PUID`                   | User id the containers run as; must own the `src` directory     | `1000`             |
-| `PGID`                   | Group id the containers run as                                  | `1000`             |
-| `QUEUE_WORKERS`          | Number of queue workers processing ESI update jobs              | —                  |
-| `PHP_MEMORY_LIMIT`       | PHP memory limit inside the container                           | —                  |
-| `PHP_MAX_EXECUTION_TIME` | PHP maximum execution time inside the container                 | —                  |
-| `EVE_CLIENT_ID`          | Client id of your EVE Online application                        | `null`             |
-| `EVE_CLIENT_SECRET`      | Secret key of your EVE Online application                       | `null`             |
-| `EVE_CALLBACK_URL`       | SSO callback URL; must match the one registered with CCP        | `null`             |
-| `ONBOARDING`             | Enables the onboarding wizard for new users                     | off                |
-| `LOGO_PATH`              | Path to a custom logo, relative to `src/public`                 | built-in logo      |
-| `ICON_PATH`              | Path to a custom favicon, relative to `src/public`              | built-in icon      |
-
-Everything not listed here — `APP_URL`, `APP_ENV`, the `DB_*` and `REDIS_*` variables — is set by the
-bootstrap script or by base-app's defaults, and you should have a reason before changing it.
+Compose recreates only the containers whose settings changed.
 
 ---
 
-## PUID and PGID
+## The variables
 
-These control which user and group the containers run as, and therefore which user has to own the
-`src` directory on the host. They default to `1000:1000` and most installations never need to change
-them. If you do change them, `chown -R` the `src` directory to match, or the application will fail with
-permission errors it cannot explain to you.
+| Variable            | Purpose | Default |
+| :------------------ | :------ | :------ |
+| `APP_URL`           | Public address, without a slash at the end | — |
+| `EVE_CLIENT_ID`     | Client ID of your EVE Online application | — |
+| `EVE_CLIENT_SECRET` | Secret key of your EVE Online application | — |
+| `APP_KEY`           | Encrypts the EVE refresh tokens. Created by `seatplus.sh install` | — |
+| `APP_PREVIOUS_KEYS` | Old values of `APP_KEY` after a key change, separated by commas | empty |
+| `DB_PASSWORD`       | Database password. Created by `seatplus.sh install` | — |
+| `REDIS_PASSWORD`    | Redis password. Created by `seatplus.sh install` | — |
+| `SEATPLUS_IMAGE`    | Image and version to run | `ghcr.io/seatplus/seatplus:5` |
+| `HTTP_PORT`         | Port of the web interface on this server | `8080` |
+| `HTTP_BIND`         | Address that port listens on | `127.0.0.1` |
+| `TRUSTED_PROXIES`   | Reverse proxies whose forwarded headers Seatplus believes | empty |
+| `COMPOSE_PROFILES`  | `proxy` starts the included Caddy | empty |
+| `QUEUE_WORKERS`     | Jobs that run at the same time | `4` |
+
+{% callout type="warning" title="DB_PASSWORD cannot be changed in .env" %}
+The database keeps the password set on the first run. Changing `DB_PASSWORD` afterward locks Seatplus out
+of its own database.
+{% /callout %}
+
+The callback URL is not a variable of its own: Seatplus always uses `APP_URL/auth/eve/callback`.
+`APP_ENV=production` and `APP_DEBUG=false` are set in the image.
+
+---
+
+## Reverse proxy
+
+Seatplus itself listens on `127.0.0.1:8080` without TLS. Put one of the following reverse proxies in
+front of Seatplus.
+
+### Caddy, included
+
+Caddy gets a TLS certificate for `APP_URL` by itself. Ports 80 and 443 must be free and reachable from
+the internet. Set:
+
+```dotenv
+TRUSTED_PROXIES=private_ranges
+COMPOSE_PROFILES=proxy
+```
+
+While the database does not match the image, for example during an update, Caddy answers with 503
+instead of forwarding to the web interface.
+
+### Your own proxy on this server
+
+Forward to `127.0.0.1:8080` and set:
+
+```dotenv
+TRUSTED_PROXIES=private_ranges
+```
+
+The proxy must set the forwarded headers itself. In nginx:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+### Your own proxy on another server
+
+Set `HTTP_BIND` to the address the proxy connects to, and `TRUSTED_PROXIES` to the IP address of the
+proxy.
+
+{% callout type="warning" title="Docker bypasses ufw" %}
+Docker opens published ports past host firewalls such as `ufw`, so a `ufw deny` rule does not protect the
+port. Bind the port to a private network address. Never bind the port to a public address or to
+`0.0.0.0`.
+{% /callout %}
+
+### Without `TRUSTED_PROXIES`
+
+Seatplus ignores the forwarded headers and creates `http` links. `./seatplus.sh doctor` warns about these
+links when `APP_URL` uses `https`.
 
 ---
 
 ## QUEUE_WORKERS
 
-Every piece of data Seatplus holds is fetched by a queued job, so this variable directly controls how fast
-your instance updates. Increase it if update batches are backing up, decrease it if the host is
-struggling — more workers on a machine that cannot feed them is slower, not faster.
+Every piece of data Seatplus holds is fetched by a queued job, so this variable directly controls how
+fast your instance updates. Increase the worker count if update batches are backing up. Decrease the
+count if the host is struggling. Adding workers slows updates when the host cannot keep up.
 
-The queue only runs if Laravel Horizon and Redis are running. If they are not, schedules fire and
-nothing happens: jobs pile up and every page stays stale. Check Horizon's status before you touch this
-number. See {% link href="/docs/updating-data" %}Updating data from ESI{% /link %}.
-
----
-
-## PHP settings
-
-Heavy queries — large asset lists, long wallet histories — can exceed PHP's defaults. Raise them in
-`.env`:
-
-```dotenv
-PHP_MEMORY_LIMIT=256M
-PHP_MAX_EXECUTION_TIME=99
-```
+Check the queue's health before you touch this number. See
+{% link href="/docs/updating-data" %}Updating data from ESI{% /link %}.
 
 ---
 
-## ONBOARDING
+## SEATPLUS_IMAGE
 
-Off by default. When enabled, new users are walked through a wizard on first sign-in that asks them to
-add their other characters and shows them your open job postings — useful if your instance is the front
-door for recruitment.
+This variable determines which versions `./seatplus.sh update` installs:
 
-```dotenv
-ONBOARDING=true
-```
-
-See {% link href="/docs/server-settings" %}Server settings{% /link %} for the rest of the
-instance-wide switches.
+| Value | You get |
+| :---- | :------ |
+| `ghcr.io/seatplus/seatplus:5` | every 5.x release |
+| `ghcr.io/seatplus/seatplus:5.2.0` | exactly this release, no automatic updates |
+| `ghcr.io/seatplus/seatplus:nightly` | nightly builds. See {% link href="/docs/admin#nightlies" %}Nightlies{% /link %} |
 
 ---
 
 ## ESI
 
-To read EVE Online data, Seatplus authenticates as an application you own. Register it in the
-[EVE Online Developers portal](https://developers.eveonline.com/applications).
+To read EVE Online data, Seatplus authenticates as an application you own. Register the application in
+the [EVE Online Developers portal](https://developers.eveonline.com/applications).
 
 1. Register your application for both authentication and API access.
    - Set the connection type to `Authentication & API Access`.
    - Select only the scopes Seatplus uses. You find the list in
-     {% link href="/docs/security#least-privilege-for-the-ccp-application" %}Securing your installation{% /link %}.
-     Which of them your members are actually asked for is configured inside Seatplus later — see
-     {% link href="/docs/concepts/sso-scopes" %}ESI scopes and compliance{% /link %}.
-   - Set the callback URL, for example
-     `https://seatplus.yourdomain.com/auth/eve/callback`.
-2. Put the resulting `EVE_CLIENT_ID`, `EVE_CLIENT_SECRET` and `EVE_CALLBACK_URL` into your `.env`:
+     {% link href="/docs/security#least-privilege-for-the-ccp-application" %}Securing your
+     installation{% /link %}. Later, you configure which of these scopes Seatplus asks members to grant.
+     See {% link href="/docs/concepts/sso-scopes" %}ESI scopes and compliance{% /link %}.
+   - Set the callback URL to `APP_URL` followed by `/auth/eve/callback`, for example
+     `https://seatplus.example.com/auth/eve/callback`.
+2. Put the client ID and the secret key into `.env`:
 
    ```dotenv
-   # Eve Online SSO Configuration
-   EVE_CLIENT_ID=null
-   EVE_CLIENT_SECRET=null
-   EVE_CALLBACK_URL=https://seatplus.yourdomain.com/auth/eve/callback
+   EVE_CLIENT_ID=your-client-id
+   EVE_CLIENT_SECRET=your-secret-key
    ```
 
 {% callout type="warning" title="Use your own values" %}
-Replace `https://seatplus.yourdomain.com` with *your* fully qualified URL, the one reachable from the
-internet. The callback URL in `.env` and the one registered with CCP must match exactly, or SSO will
-refuse the login.
+Replace `https://seatplus.example.com` with *your* fully qualified URL, the one reachable from the
+internet. The callback URL registered with CCP must match `APP_URL/auth/eve/callback` exactly, or SSO
+refuses the login.
 {% /callout %}
 
 ---
 
-## Custom logo and favicon
+## Settings outside `.env`
 
-Put your own files in `src/public/img`. Any filename works, except `seat_plus.svg` and
-`seat_plus_logo.svg` — those are the defaults and may be overwritten when you update.
+`compose.yaml` passes only the variables in the table above to the containers. Earlier versions also
+read `ONBOARDING`, `LOGO_PATH` and `ICON_PATH` from `.env`; in 5.2 a line for them in `.env` has no
+effect.
 
-These requirements apply:
+### Onboarding
 
-- Favicon: SVG, 1:1 aspect ratio, 52x52px
-- Logo: SVG, 220x52px
+To turn on the {% link href="/docs/server-settings#the-onboarding-wizard" %}onboarding wizard{% /link %},
+create `compose.override.yaml` next to `compose.yaml`:
 
-Then point `.env` at them:
-
-```dotenv
-LOGO_PATH=img/logo.svg
-ICON_PATH=img/icon.svg
+```yaml
+services:
+  web:
+    environment:
+      ONBOARDING: "true"
 ```
+
+Docker Compose and `seatplus.sh` read this file automatically, and a new `compose.yaml` from a later
+release does not overwrite it. Apply the override with `docker compose up -d --wait`.
+
+### Custom logo and favicon
+
+The 5.2 stack has no supported way to replace the logo and the favicon. The image is read-only, and
+files under `public/img` are part of it.

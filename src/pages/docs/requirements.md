@@ -1,26 +1,67 @@
 ---
 title: Requirements
-description: What you need before installing Seatplus — a Docker host, a public hostname, and enough CPU, memory and disk for the number of characters you track.
+description: What you need before installing Seatplus — a Linux server with Docker, a domain name, an EVE Online application, and enough CPU, memory and disk for the number of characters you track.
 ---
 
-Seatplus is distributed only as a Docker installation. That keeps every instance on the same environment
-as the developers run, which is what makes support possible for a project this size.
+Seatplus ships as a container image with a Docker Compose stack. Every instance runs the same image the
+project builds and tests. Using a single image makes support possible for a project this size.
 
 {% .lead %}
 
-{% callout type="note" title="Traefik" %}
-Seatplus ships with Traefik as its reverse proxy and orders TLS certificates for you. If you want to put
-your own nginx or Apache in front of it instead, you are on your own. If you already run Traefik, you
-will need to point the app at your existing external Docker network in `docker-compose.yml`.
+---
+
+## Software
+
+| Type           | Requirement        |
+| :------------- | :----------------- |
+| Operating system | Linux            |
+| Docker Engine  | 25 or newer        |
+| Docker Compose | v2.29 or newer     |
+| curl           | any current release |
+
+Follow the [official Docker Engine instructions](https://docs.docker.com/engine/install/) for your
+distribution. The Docker Engine packages include the Compose plugin, which you call as `docker compose`
+with a space. The old standalone `docker-compose` with a dash is not supported.
+
+You do not need Git, PHP, Composer or Node.js on the server. Everything Seatplus runs is inside the
+image.
+
+{% callout type="note" title="Check what you have" %}
+
+```shell
+docker version --format '{{.Server.Version}}'
+docker compose version
+```
+
 {% /callout %}
+
+---
+
+## Network
+
+- **A domain name** that points to the server, for example `seatplus.example.com`. The DNS record must
+  already resolve before you start.
+- **Ports 80 and 443 reachable from the internet**, if you use the Caddy reverse proxy that ships with
+  Seatplus. Caddy automatically obtains the TLS certificate for your domain. The certificate authority
+  must be able to reach Caddy. If you run your own reverse proxy, only that proxy needs these ports. See
+  {% link href="/docs/configuration#reverse-proxy" %}Reverse proxy{% /link %}.
+
+---
+
+## An EVE Online application
+
+Seatplus signs users in with EVE SSO and reads their data from ESI as an application you own. Register
+the application on [developers.eveonline.com](https://developers.eveonline.com/applications) with the
+callback URL `https://seatplus.example.com/auth/eve/callback`, using your own domain. The steps are in
+{% link href="/docs/configuration#esi" %}Configuration{% /link %}.
 
 ---
 
 ## Hardware
 
-The figures below are a starting point, not a hard limit. The left column is a small corporation
-running Seatplus for its own members; the right column is an alliance-sized instance tracking several
-hundred characters.
+The figures below are a starting point, not a hard limit. The left column shows estimates for a small
+corporation running Seatplus for its own members. The right column shows estimates for an alliance-sized
+instance tracking several hundred characters.
 
 | Type        | Up to 25 characters      | Up to 500 characters     |
 | :---------- | :----------------------- | :----------------------- |
@@ -28,77 +69,16 @@ hundred characters.
 | Memory      | 2 GB of RAM (incl. swap) | 4 GB of RAM (incl. swap) |
 | Local space | 8-10 GB                  | 15-20 GB                 |
 
-Memory and CPU are mostly consumed by the queue workers that fetch data from ESI, so they scale with
-how many characters you update and how often. Disk grows with the number of tracked characters and
-with how much history you keep — assets, wallet journals and mails are all stored per character and
-accumulate over time. Plan for the database to keep growing rather than to settle at a size.
+The queue workers that fetch data from ESI use most of the memory and CPU. Resource use depends on how
+many characters you update and how often. Disk usage grows with the number of characters you track and
+the amount of history you keep. Seatplus stores assets, wallet journals, and mail for each character.
+These records accumulate over time, so plan for continued database growth.
 
 {% callout type="warning" title="Watch your disk" %}
-Running out of disk is the most common way a Seatplus instance breaks. Monitor free space on the volume
-holding your Docker data, and size it for where you expect to be in a year.
+Running out of disk space is the most common cause of Seatplus failures. Monitor free space on the volume
+that holds your Docker data and size the volume for your expected needs in a year. Backups also take up
+space in the installation directory. See {% link href="/docs/admin#backups" %}Backups{% /link %}.
 {% /callout %}
-
----
-
-## Software
-
-| Type           | Requirement            |
-| :------------- | :--------------------- |
-| Docker Engine  | 24.0 or newer          |
-| Docker Compose | v2 (any current release) |
-| Git            | 2.25 or newer          |
-
-{% callout type="note" title="Compose v2 and the missing dash" %}
-Compose v1 (the standalone `docker-compose` Python tool) reached end of life and has been removed from
-Docker. The current tool is Compose v2, which is a Docker CLI plugin invoked as `docker compose` with a
-space.
-
-Many installations still provide `docker-compose` as an alias for the v2 plugin, and the commands map
-one to one. This documentation writes `docker-compose` throughout; if your host only has the plugin,
-drop the dash and everything else stays the same.
-{% /callout %}
-
----
-
-## Network
-
-The installation orders TLS certificates through Traefik, which means the certificate authority has to
-be able to reach your server before you start. Have all of the following in place first:
-
-- A hostname you control, for example `seatplus.yourdomain.com`.
-- A DNS record for that hostname pointing at your server's public IP address, already propagated.
-- Ports **80** and **443** reachable from the internet — open in your firewall and, if you are behind
-  a router, forwarded to the host.
-- An email address for the certificate authority. The Traefik bootstrap script asks for it.
-
-If the hostname does not resolve or the ports are blocked, the certificate request fails and your
-instance will not be reachable over HTTPS.
-
----
-
-## Installing Docker and Git
-
-1. Follow the [official Docker Engine instructions](https://docs.docker.com/engine/install/) for your
-   distribution. The Docker Engine packages include the Compose v2 plugin.
-2. If you need Compose separately, follow the
-   [official Compose instructions](https://docs.docker.com/compose/install/).
-
-{% callout type="note" title="Convenience script" %}
-Docker does not recommend the convenience script for production hosts, but it installs Engine and the
-Compose plugin in one step and we use it. On a Debian or Ubuntu based system:
-
-```shell
-curl -fsSL https://get.docker.com -o get-docker.sh
-sudo sh get-docker.sh
-```
-
-{% /callout %}
-
-Git is usually already present. If it is not:
-
-```shell
-sudo apt-get install git
-```
 
 Once all of this is in place, continue with
 {% link href="/docs/installation" %}Installation{% /link %}.

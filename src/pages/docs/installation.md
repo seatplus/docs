@@ -1,165 +1,163 @@
 ---
 title: Installation
-description: Install Seatplus from the base-app repository with Docker Compose, from cloning the repository to running the first migration.
+description: Install Seatplus with its Compose stack and seatplus.sh, from an empty Docker host to a running instance with an administrator.
 ---
 
 This page takes you from an empty Docker host to a running Seatplus instance. Work through the steps in
-order — each one depends on the one before it.
+order. Each step depends on the previous one.
 
 {% .lead %}
 
----
-
-## Preflight checks
-
-Before you start, confirm the tooling is present.
-
-- Docker and Docker Compose
-
-  ```shell
-  $ docker -v
-  Docker version 24.0.6
-  $ docker-compose -v
-  Docker Compose version v2.21.0
-  ```
-
-- Git
-
-  ```shell
-  $ git --version
-  git version 2.25.1
-  ```
-
-If anything is missing, or if you have not yet pointed a hostname at this server, go back to
-{% link href="/docs/requirements" %}Requirements{% /link %}. The install orders TLS certificates, so
-DNS and ports 80/443 need to be in place before you begin.
-
----
-
-## Download base-app
-
-Everything you need to run Seatplus lives in the `base-app` repository. Cloning it with Git is the option
-we recommend, because it is also how you pick up changes to the Compose files later.
-
-Create and enter the directory the app will live in:
-
-```shell
-mkdir /opt/seatplus && cd /opt/seatplus
-```
-
-Clone base-app into it:
-
-```shell
-git clone https://github.com/seatplus/base-app .
-```
-
-Every command on this page and in the rest of the administration documentation is run from this
-directory.
-
----
-
-## Start Traefik
-
-{% callout type="warning" title="Assumptions" %}
-This guide assumes no other web server or reverse proxy is running on the host. If you already use
-Traefik, or plan to, you will want to change the Docker network the app attaches to.
-{% /callout %}
-
-1. Create the external Docker network:
-
-   ```shell
-   docker network create traefik
-   ```
-
-2. Traefik needs your email address to order TLS certificates. Run the bootstrap script inside the
-   `traefik` directory and enter it:
-
-   ```shell
-   cd traefik && bash bootstrap.sh
-   ```
-
-3. Start Traefik from the same directory:
-
-   ```shell
-   docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
-   ```
-
----
-
-## Prepare your app
-
-base-app ships a second bootstrap script, in the repository root, which creates your `.env` file from
-`.env.example`. Run it and answer its questions:
-
-```shell
-cd .. && bash bootstrap.sh
-```
-
-The script refuses to run if a `.env` already exists, so it is safe to check before you start. It
-generates a database password for you and asks you for the public URL of your instance and for the
-`Client ID` and `Secret Key` of your EVE Online application. It writes those answers into `.env` and
-sets the matching hostname in `docker-compose.prod.yml`.
-
-If you do not have EVE application credentials yet, register the application first — the steps and
-every other variable you can set are covered in
-{% link href="/docs/configuration" %}Configuration{% /link %}. You can also edit `.env` by hand
-afterwards; nothing the script writes is final.
-
----
-
-## Prepare source files
-
-Seatplus needs a `src` directory in the repository root holding the application's source code. Create it
-with Composer inside the `php` container:
-
-```shell
-docker-compose run --rm php composer create-project seatplus/core . --prefer-dist --no-dev --no-ansi
-```
-
-Composer runs as root in the container, so the resulting files are owned by root and the application
-cannot write to them. Hand them to the user the containers run as:
-
-```shell
-chown -R 1000:1000 src
-```
-
-{% callout type="note" title="Match the ownership to your PUID and PGID" %}
-`1000:1000` is correct for the default `PUID` and `PGID` in `.env`. If you changed either of them — for
-example to line up with an existing `www-data` user — chown to those values instead. Ownership that
-does not match `PUID`/`PGID` shows up as permission errors from the application, not as an install
-failure. See {% link href="/docs/configuration" %}Configuration{% /link %}.
+{% callout type="note" title="Coming from Seatplus 4 or older?" %}
+This installation replaces the base-app setup with Traefik, MariaDB and a `src` directory. There is no
+migration from such an installation. Read {% link href="/docs/upgrade" %}Upgrade{% /link %} before you
+start.
 {% /callout %}
 
 ---
 
-## Start the app
+## Before you start
 
-```shell
-docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
-```
+Check the {% link href="/docs/requirements" %}requirements{% /link %}: Docker Engine 25 and Compose v2.29
+or newer, a domain name that already points to the server, and an EVE Online application with the
+callback URL `https://seatplus.example.com/auth/eve/callback`. Use your own domain.
 
 ---
 
-## Run the database migrations
+## 1. Download the files
 
-The database starts empty. Build the schema:
+Seatplus needs four files from the release: `compose.yaml`, `Caddyfile`, `seatplus.sh` and an example
+`.env`. Put them in a separate directory. From that directory, run every command on this page and in the
+rest of the administration documentation.
 
 ```shell
-docker-compose exec php php artisan migrate
+mkdir seatplus && cd seatplus
+release=https://github.com/seatplus/core/releases/latest/download
+for file in compose.yaml Caddyfile seatplus.sh; do curl -fsSLO "$release/$file"; done
+curl -fsSL -o .env.example "$release/env.example"
+chmod 755 seatplus.sh
+chmod 644 Caddyfile
 ```
+
+{% callout type="warning" title="Until 5.2.0 is released" %}
+As long as there are only pre-releases, the `latest` address above does not work. Use the address of the
+pre-release instead:
+
+```shell
+release=https://github.com/seatplus/core/releases/download/5.2.0-rc.1
+```
+
+{% /callout %}
+
+---
+
+## 2. Create `.env`
+
+```shell
+./seatplus.sh install
+```
+
+On the first run, the script finds no `.env` file. The script creates one with new random values for
+`APP_KEY`, `DB_PASSWORD`, and `REDIS_PASSWORD`, then stops without starting anything.
+
+---
+
+## 3. Keep a copy of `APP_KEY`
+
+Copy the `APP_KEY` line from `.env` to a safe place **outside this server**, for example a password
+manager.
+
+`APP_KEY` encrypts the EVE refresh tokens in the database. Backups do not contain the key. If the server
+is lost and you have no copy of the key, the tokens in every backup are useless and every user has to log
+in again with every character. See {% link href="/docs/admin#app-key" %}APP_KEY{% /link %}.
+
+---
+
+## 4. Fill in `.env`
+
+Open `.env` and set three values:
+
+```dotenv
+APP_URL=https://seatplus.example.com
+EVE_CLIENT_ID=your-client-id
+EVE_CLIENT_SECRET=your-secret-key
+```
+
+`APP_URL` is the public address without a slash at the end. The EVE login sends users back to
+`APP_URL/auth/eve/callback`, so this address must exactly match the callback URL registered for your EVE
+application.
+
+Then choose a reverse proxy. If nothing else runs on ports 80 and 443 of this server, use the included
+Caddy and add:
+
+```dotenv
+TRUSTED_PROXIES=private_ranges
+COMPOSE_PROFILES=proxy
+```
+
+If you already run nginx, Traefik or another proxy, see
+{% link href="/docs/configuration#reverse-proxy" %}Reverse proxy{% /link %} instead.
+
+---
+
+## 5. Start Seatplus
+
+```shell
+./seatplus.sh install
+```
+
+This time `.env` exists, so the script starts the stack and waits until every container is healthy. On
+the first start, the `migrate` container creates the database schema before the web interface and the
+queue start.
+
+If the script reports a problem, run:
+
+```shell
+./seatplus.sh doctor
+```
+
+The command checks Docker, `.env`, the reverse proxy settings, and every container. The output identifies
+the problem and explains how to fix it.
+
+---
+
+## 6. Make yourself the administrator
+
+Open `APP_URL` in your browser and log in with your EVE character. Then, on the server:
+
+```shell
+docker compose exec web php artisan seatplus:assign:superuser "Your Character Name"
+```
+
+The command lists the matching users. Enter your `user_id` and confirm.
+
+---
+
+## What runs now
+
+| Container   | Does |
+| :---------- | :--- |
+| `web`       | Serves the web interface on `127.0.0.1:8080` without TLS |
+| `horizon`   | Runs the queue workers that fetch data from ESI |
+| `scheduler` | Starts the schedules you configure in Seatplus |
+| `migrate`   | Upgrades the database on every start, then exits |
+| `postgres`  | Runs the PostgreSQL 17 database |
+| `redis`     | Stores the cache, sessions, and the queue |
+| `proxy`     | Runs Caddy only with `COMPOSE_PROFILES=proxy` |
+
+The database and Redis are on an internal network and have no published ports.
 
 ---
 
 ## Next: first run
 
-The containers are now running, and your instance is reachable — but it does nothing yet. A freshly
-installed Seatplus has no administrator, requires no ESI scopes and has no schedules, which means it
-fetches nothing from EVE and grants nobody access until you configure it.
+You can now reach your instance, but nothing runs yet. A fresh Seatplus installation requires no ESI
+scopes and has no schedules. Until you configure the instance, Seatplus fetches no data from EVE.
 
-Continue with {% link href="/docs/first-run" %}First run{% /link %}, which covers signing in, claiming
-the `superuser` permission, creating the schedules and deciding which scopes you require.
+Continue with {% link href="/docs/first-run" %}First run{% /link %}, which covers the schedules and the
+scopes you require.
 
 {% callout type="note" title="Day-to-day administration" %}
-Once you are up and running, {% link href="/docs/admin" %}Administration tasks{% /link %} covers
-backups, restores, adding packages and reading logs.
+Once you are up and running, {% link href="/docs/admin" %}Administration tasks{% /link %} covers backups,
+restores, logs and the `APP_KEY`, and {% link href="/docs/update" %}Update{% /link %} covers new releases.
 {% /callout %}

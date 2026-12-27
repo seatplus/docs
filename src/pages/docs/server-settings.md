@@ -12,23 +12,28 @@ description: The superuser-only settings area — queue health, the user list an
 
 ## What is on the page
 
-{% figure src="/images/administration/server-settings.png" alt="The Server Settings page with Horizon worker stats, a Clear Cache button, and the Available Settings tabs" caption="Server Settings: queue health at the top, then the Available Settings tabs — User List, SSO Setting and Schedules." /%}
+{% figure src="/images/administration/server-settings.png" alt="The Server Settings page with Horizon worker stats, a Clear Cache button, and the Available Settings tabs" caption="Server Settings: queue health at the top, then the Available Settings tabs — User List, SSO Setting and Schedules — with the running version on the right." /%}
 
 **Horizon worker stats** across the top — worker load, error count and status. This is the health
 check for the background queue that every ESI update depends on. If the status is not active, no data
 is being refreshed anywhere in the application.
 
-{% callout type="warning" title="Clear Cache destroys your queued jobs" %}
-**Clear Cache** does much more than its name implies. It flushes the entire Redis instance — which is
-also where the queue lives — then truncates the job-batch table and deletes pending batch-update
-records. Every queued and in-flight ESI job is lost, along with all Horizon metrics and batch history.
-It re-fetches nothing.
+{% callout type="warning" title="Clear Cache is a full reset" %}
+**Clear Cache** does much more than its name implies, and the page says so next to the button: "Full
+reset: removes all caches, waiting jobs, locks and Horizon data." The reset clears Seatplus's keys in
+Redis, which also stores the queue and sessions. The reset then deletes the job batches and the batch
+updates that never finished. Waiting ESI jobs are lost, along with the Horizon metrics, and users have to
+log in again. The reset fetches no data. Jobs run again at their next scheduled time. Characters, roles
+and tokens in the database are not touched.
 
-Reach for it only when the queue or cache is genuinely wedged. To pick up a permission or scope change,
-wait out the five-minute permission cache instead.
+Use **Clear Cache** only when the queue or cache is stuck. To pick up a permission or scope change, wait
+out the five-minute permission cache instead. The same reset is available on the command line as
+`docker compose exec web php artisan seatplus:cache:clear`.
 {% /callout %}
 
-Below that, **Available Settings** with three tabs.
+Below the reset button, **Available Settings** has three tabs. The running version of
+Seatplus appears to the right of the heading, for example `Seatplus 5.2.0`. Quote the version when you
+ask for help.
 
 ---
 
@@ -88,18 +93,15 @@ See [Manual locations](/docs/corporation/manual-locations).
 
 ## The onboarding wizard
 
-New users can be walked through a short setup flow instead of being dropped straight onto the
-dashboard. It is off by default; enable it by adding this to your `.env` and restarting the
-containers:
+The onboarding wizard can guide new users through a short setup before they reach the dashboard. The
+wizard is off by default. To enable the wizard, set `ONBOARDING` to `true` for the `web` container in
+`compose.override.yaml`, as described in
+{% link href="/docs/configuration#onboarding" %}Configuration{% /link %}. A line in `.env` has no effect.
 
-```dotenv
-ONBOARDING=true
-```
-
-Once enabled, accounts created less than an hour ago are required to complete it. The steps, in order,
-are: a welcome; any open whole-account job postings; adding your other characters; and then any open
-single-character job postings. The job-posting steps are skipped when there is nothing open of that kind,
-so most instances show a shorter wizard than the four steps above.
+When the wizard is enabled, users with accounts created less than an hour ago must complete the wizard.
+The wizard welcomes users, shows open whole-account job postings, prompts users to add their other
+characters, and then shows open single-character job postings. The wizard skips each job-posting step if
+there are no open postings of that kind, so most instances show fewer than four steps.
 
 {% figure src="/images/onboarding/step1.png" alt="The first step of the onboarding wizard, a welcome screen" caption="Step one: the welcome screen." /%}
 
@@ -108,6 +110,6 @@ so most instances show a shorter wizard than the four steps above.
 {% figure src="/images/onboarding/step3.png" alt="An onboarding step prompting the user to add their additional characters" caption="Adding alts during onboarding is what makes whole-account scope requirements satisfiable from the start." /%}
 
 {% callout type="note" title="Worth enabling if you recruit through Seatplus" %}
-The wizard's value is that it asks new users to add their alts and apply before they wander off. If
-your instance is the front door for recruitment, turn it on.
+The wizard asks new users to add their alts and apply before they leave. If you recruit through Seatplus,
+turn on the wizard.
 {% /callout %}

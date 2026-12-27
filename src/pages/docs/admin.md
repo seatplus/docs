@@ -1,150 +1,200 @@
 ---
 title: Administration tasks
-description: The command-line tasks that keep a Seatplus instance running — logs, migrations, packages, the superuser command, and database backup and restore.
+description: The command-line tasks that keep a Seatplus instance running — doctor, logs, artisan commands, backup and restore, the APP_KEY, nightlies and a full reset.
 ---
 
-These are the things you do from the host rather than from the web interface. Every command is run from
-your base-app checkout, the directory holding `docker-compose.yml`.
+Perform these tasks on the server, outside the web interface. Run every command from the installation
+directory, which contains `compose.yaml`, `seatplus.sh` and `.env`.
 
 {% .lead %}
 
 ---
 
-## Reading logs
+## Check the installation
 
-Start here whenever something misbehaves. This follows the combined output of every container, which is
-usually enough to see a container crash-looping or failing to start:
+Start here whenever something misbehaves:
 
 ```shell
-docker-compose logs --tail 10 -f
+./seatplus.sh doctor
 ```
 
-Container output is not the whole picture. Laravel writes its own log inside the `php` container, under
-`storage/logs` in the application directory, and that is where application-level stack traces end up —
-[enter the container](#enter-the-container) to read it.
-
-Failed queue jobs do not appear in either place in a useful form. Those live in Horizon, which lists
-failed jobs with their exceptions and lets you retry them. If data is not updating, Horizon is the place
-to look — see {% link href="/docs/updating-data" %}Updating data from ESI{% /link %}.
+`doctor` checks that Docker runs, that `.env` is complete and readable only by you, that `APP_URL` and
+`TRUSTED_PROXIES` fit together, that every container is healthy, that the database matches the image, and
+that a backup exists. For each problem, the command prints instructions for fixing it.
 
 ---
 
-## Enter the container
+## Read the logs
 
-The application, its Composer dependencies and its `artisan` command all live in the `php` container.
-Whenever documentation or a support thread tells you to run an `artisan` command, this is where you run
-it:
+Seatplus writes its logs to the container output, not to files:
 
 ```shell
-docker-compose exec php bash
+docker compose logs --tail 50 -f web horizon scheduler
 ```
+
+Leave out the service names to follow every container. Each container keeps at most five log files of
+10 MB.
+
+The logs give little useful information about failed queue jobs. Horizon lists failed jobs with their
+exceptions and lets you retry them. If data is not updating, check Horizon first. See
+{% link href="/docs/updating-data" %}Updating data from ESI{% /link %}.
 
 ---
 
-## Run migrations
+## Run an artisan command
 
-Run this after any update or after installing a package that ships its own tables. If a page throws an
-error about a missing column or table straight after an update, this is almost always what is missing:
-
-```shell
-docker-compose exec php php artisan migrate
-```
-
----
-
-## Add a package
-
-Plugins are Composer packages. You can either edit `src/composer.json` directly or use Composer inside
-the container:
+Whenever documentation or a support thread tells you to run an `artisan` command, run it in the `web`
+container:
 
 ```shell
-docker-compose exec php composer require vendor/package
+docker compose exec web php artisan <command>
 ```
 
-Most packages then need their migrations run and their assets published, so it is often less work to
-[enter the container](#enter-the-container) and do all of it in one session. If the package adds
-anything to the user interface, restart the node container afterwards so the web assets are rebuilt:
-
-```shell
-docker-compose restart node
-```
+You never need to run `migrate` by hand. The `migrate` container upgrades the database on every start.
 
 ---
 
 ## Assign the superuser
 
-You need this exactly once, when setting up a new instance: the first administrator cannot be created
-from the web interface. Run it [inside the container](#enter-the-container):
+When you set up a new instance, run this command exactly once. You cannot create the first administrator
+from the web interface.
 
 ```shell
-php artisan seatplus:assign:superuser "Character Name"
+docker compose exec web php artisan seatplus:assign:superuser "Character Name"
 ```
 
-The command is interactive. It looks up the accounts matching the character name you passed, prints them
-with their user ids, asks you which user id should become superuser, and asks you to confirm before
-making the change.
+The interactive command looks up accounts that match the character name you supplied and lists them with
+their user IDs. The command asks you to choose the user ID for the superuser and confirm your choice
+before making the change.
 
 {% callout type="warning" title="It refuses to run twice" %}
-If a superuser already exists, the command does not run. It prints the accounts that currently hold the
-`superuser` permission instead, so you can see who to ask. Further administrators are appointed from the
-web interface by adding them to a control group that holds the permissions they need — see
+If a superuser already exists, the command does not run. Instead, the command lists the accounts that
+currently hold the `superuser` permission so you can see who to ask. To appoint more administrators, use
+the web interface to add them to a control group with the permissions they need. See
 {% link href="/docs/concepts/permissions" %}Permissions and control groups{% /link %}.
 {% /callout %}
 
-First-time setup, including this step in context, is covered in
-{% link href="/docs/first-run" %}First run{% /link %}.
+---
+
+## Backups
+
+Backups contain credentials. Read {% link href="/docs/security#backups" %}Securing your installation{% /link %}
+before you store or move them.
+
+```shell
+./seatplus.sh backup
+```
+
+This command writes the database and its version to a new directory under `backups/`, for example
+`backups/20270101T120000Z-5.2.0`. `./seatplus.sh update` does the same before it changes anything.
+Sessions, caches and waiting jobs are not included; Seatplus creates them again.
+
+{% callout type="warning" title="A backup does not contain APP_KEY" %}
+Keep a copy of `APP_KEY` separately, outside the server. The EVE refresh tokens in a backup are useless
+without the key that encrypted them. See [APP_KEY](#app-key).
+{% /callout %}
+
+What the script does not do for you:
+
+- **Copy the backups to another server.** A backup on the same disk is lost together with the server.
+- **Delete old backups.** They stay in `backups/` until you remove them, and they take up disk space.
+- **Run on a schedule.** A cron job on the host that runs `./seatplus.sh backup` is the minimum.
+- **Verify that you can restore a backup.** Occasionally restore a backup into a test installation and
+  confirm that you can log in and see your data.
 
 ---
 
-## Database backups
-
-Backups contain credentials. Read {% link href="/docs/security#backups" %}Securing your installation{% /link %} before you store or move them.
-
-Take a backup before every {% link href="/docs/update" %}update{% /link %} and
-{% link href="/docs/upgrade" %}upgrade{% /link %}, and on a schedule besides. The database holds
-everything Seatplus has ever fetched, and much of it — historical wallet journals, mails, expired contracts
-— cannot be fetched again from ESI once it is gone.
+## Restore
 
 ```shell
-docker-compose exec mariadb sh -c 'exec mysqldump "$MARIADB_DATABASE" -u"$MARIADB_USER" -p"$MARIADB_PASSWORD"' | gzip > seatplus_backup.sql.gz
+./seatplus.sh restore backups/20270101T120000Z-5.2.0
 ```
 
-{% callout type="warning" title="A database dump alone is not a backup of your install" %}
-Restoring from only a database dump leaves you unable to bring the instance back up. You also need:
+`restore` asks before it replaces the database. The command stops Seatplus, restores the backup into a
+second database, and upgrades that database. Only then does the command swap in the second database. If
+anything fails before the swap, the current database stays as it is.
 
-- **`.env`** — it holds your database password and your EVE application credentials. Without it the
-  restored database cannot be opened by a new install, and your users cannot log in.
-- **the `src` directory** — the application source and the plugins you installed, plus anything you
-  customised such as a logo in `src/public/img`. It can be recreated, but only if you know exactly which
-  packages and versions you had.
+- A backup from an **older** version is upgraded.
+- A backup from a **newer** version than the image is refused. Set the matching version in
+  `SEATPLUS_IMAGE` first.
+- The EVE tokens stay readable only if `.env` holds the `APP_KEY` of the backup.
 
-Keep all three together, and keep at least one copy on a different machine than the one running Seatplus.
-{% /callout %}
+Waiting jobs and sessions are removed, so users log in again.
 
-A few things worth doing that the command above does not do for you:
+### Move to a new server
 
-- **Automate it.** A cron job on the host that runs the dump and rotates the output is the minimum.
-- **Keep more than one.** A single overwritten dump is one bad night away from being a backup of a
-  broken database. Keep a rolling set — daily for a week, weekly for a month is a reasonable shape.
-- **Verify a restore.** An untested backup is a guess. Restore into a throwaway instance occasionally
-  and confirm you can sign in and see your data. Restoring is the only thing that proves a backup
-  worked.
+1. On the new server, download the files as in
+   {% link href="/docs/installation#1-download-the-files" %}step 1 of the installation{% /link %}.
+2. Copy your `.env` and a backup there. Do not run `./seatplus.sh install` first; it would create a new
+   `.env`.
+3. Run `./seatplus.sh restore backups/<backup>`.
+4. Point the domain to the new server.
 
 ---
 
-## Database restore
+## APP_KEY
 
-Run this against an instance whose containers are up but whose database you are willing to overwrite:
+`APP_KEY` encrypts the EVE refresh tokens in the database. **If you lose the key, the tokens are lost**,
+and every user has to log in again with every character.
 
-```shell
-zcat seatplus_backup.sql.gz | docker-compose exec -T mariadb sh -c 'exec mysql "$MARIADB_DATABASE" -u"$MARIADB_USER" -p"$MARIADB_PASSWORD"'
+To replace the key, move the old one to `APP_PREVIOUS_KEYS` in `.env`:
+
+```dotenv
+APP_PREVIOUS_KEYS=base64:the-old-key
+APP_KEY=base64:the-new-key
 ```
 
-Afterwards, run the [migrations](#run-migrations) — a dump from an older version may be behind the
-schema your current code expects.
+Create the new key with:
 
-{% callout type="note" title="These commands assume base-app's MariaDB" %}
-Both the backup and the restore command target the `mariadb` service and the `MARIADB_*` environment
-variables that base-app's default `docker-compose.yml` provides. If you moved your database to an
-external server or a different image, the commands will not work unchanged.
-{% /callout %}
+```shell
+docker compose exec web php artisan key:generate --show
+```
+
+Store the new key outside the server too, and run `docker compose up -d --wait`.
+
+Keep the old key in `APP_PREVIOUS_KEYS`: tokens stay encrypted with it until they are renewed, and backups
+from before the change need it. Separate several old keys with commas. After a leak, the trade-off is
+different — see {% link href="/docs/security#if-you-suspect-a-leak" %}If you suspect a leak{% /link %}.
+
+---
+
+## Nightlies
+
+Nightlies and releases cannot share a database, and Seatplus refuses to switch between them. Install a
+nightly in a second directory, with a project name of its own:
+
+```shell
+COMPOSE_PROJECT_NAME=seatplus-nightly ./seatplus.sh install
+```
+
+The command writes the project name to the new `.env` file. Set these values in the same file:
+
+```dotenv
+SEATPLUS_IMAGE=ghcr.io/seatplus/seatplus:nightly
+HTTP_PORT=8081
+```
+
+The nightly also needs its own `APP_URL` and EVE application. Only one installation per server can use
+the included Caddy. Then continue with
+{% link href="/docs/installation#3-keep-a-copy-of" %}step 3 of the installation{% /link %}.
+
+---
+
+## Reset a stuck installation
+
+```shell
+docker compose exec web php artisan seatplus:cache:clear
+```
+
+This command performs a full reset. The reset removes all caches, sessions, waiting jobs, locks, batches,
+and Horizon statistics. Users have to log in again, and jobs that were waiting run with their next
+schedule. The database with characters, roles and tokens is not affected. The **Clear Cache** button on
+{% link href="/docs/server-settings" %}Server settings{% /link %} does the same.
+
+---
+
+## Plugins
+
+In Seatplus 5.2, plugins are installed when the image is built, never in a running installation. The
+stock image contains no plugins, and there is no documented way yet to build an image with your own
+selection.
