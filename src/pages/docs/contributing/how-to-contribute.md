@@ -21,3 +21,5 @@ It would be helpful if you'd be interested in one the following:
    learn
 5. You got nothing of that sort, but you would like to submit
    feature-requests or bug-reports
+
+Do not report security vulnerabilities in public issues. See {% link href="/docs/security#reporting-a-vulnerability" %}Reporting a vulnerability{% /link %}.
