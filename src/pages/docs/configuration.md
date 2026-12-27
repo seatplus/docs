@@ -32,7 +32,7 @@ Compose recreates only the containers whose settings changed.
 | `REDIS_PASSWORD`    | Redis password. Created by `seatplus.sh install` | — |
 | `SEATPLUS_IMAGE`    | Image and version to run | `ghcr.io/seatplus/seatplus:5` |
 | `HTTP_PORT`         | Port of the web interface on this server | `8080` |
-| `HTTP_BIND`         | Address that port listens on | `127.0.0.1` |
+| `HTTP_BIND`         | Address that port listens on; `0.0.0.0` for your own proxy | `127.0.0.1` |
 | `TRUSTED_PROXIES`   | Reverse proxies whose forwarded headers Seatplus believes | empty |
 | `COMPOSE_PROFILES`  | `proxy` starts the included Caddy | empty |
 | `QUEUE_WORKERS`     | Jobs that run at the same time | `4` |
@@ -49,31 +49,40 @@ The callback URL is not a variable of its own: Seatplus always uses `APP_URL/aut
 
 ## Reverse proxy
 
-Seatplus itself listens on `127.0.0.1:8080` without TLS. Put one of the following reverse proxies in
-front of Seatplus.
+Seatplus itself serves plain HTTP on port 8080 and needs a reverse proxy for HTTPS. Choose one of two
+options.
 
-### Caddy, included
+### Option 1: the included Caddy
 
-Caddy gets a TLS certificate for `APP_URL` by itself. Ports 80 and 443 must be free and reachable from
-the internet. Set:
+Use this option if you have no proxy. Caddy handles HTTPS and automatically obtains the TLS certificate
+for `APP_URL`. Ports 80 and 443 must be free and reachable from the internet. Set:
 
 ```dotenv
-TRUSTED_PROXIES=private_ranges
 COMPOSE_PROFILES=proxy
-```
-
-While the database does not match the image, for example during an update, Caddy answers with 503
-instead of forwarding to the web interface.
-
-### Your own proxy on this server
-
-Forward to `127.0.0.1:8080` and set:
-
-```dotenv
 TRUSTED_PROXIES=private_ranges
 ```
 
-The proxy must set the forwarded headers itself. In nginx:
+While the database and image do not match, for example, during an update, Caddy returns 503 instead of
+forwarding requests to the web interface.
+
+If another program already uses port 80 or 443, Caddy fails to start. `./seatplus.sh doctor` reports the
+problem. Stop the other proxy or follow option 2 to use that proxy.
+
+### Option 2: your own proxy
+
+Use this option if you already run nginx, Traefik, or another proxy. Forward your domain to port 8080 on
+this server and set:
+
+```dotenv
+HTTP_BIND=0.0.0.0
+TRUSTED_PROXIES=private_ranges
+```
+
+`HTTP_BIND=0.0.0.0` publishes the port on all server addresses. A proxy running in a container or on
+another machine on the private network can then reach the port. If port 8080 is taken, set `HTTP_PORT` to
+a free port.
+
+The proxy must send the `X-Forwarded-*` headers. For nginx on this server:
 
 ```nginx
 location / {
@@ -85,15 +94,10 @@ location / {
 }
 ```
 
-### Your own proxy on another server
-
-Set `HTTP_BIND` to the address the proxy connects to, and `TRUSTED_PROXIES` to the IP address of the
-proxy.
-
 {% callout type="warning" title="Docker bypasses ufw" %}
-Docker opens published ports past host firewalls such as `ufw`, so a `ufw deny` rule does not protect the
-port. Bind the port to a private network address. Never bind the port to a public address or to
-`0.0.0.0`.
+Docker bypasses host firewalls such as `ufw` when publishing ports, so a `ufw deny` rule does not protect
+port 8080. To block internet access to the port, use a firewall outside this server, such as your hosting
+provider's firewall. Otherwise, anyone can reach Seatplus without TLS.
 {% /callout %}
 
 ### Without `TRUSTED_PROXIES`

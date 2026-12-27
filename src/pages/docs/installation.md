@@ -40,13 +40,15 @@ chmod 644 Caddyfile
 ```
 
 {% callout type="warning" title="Until 5.2.0 is released" %}
-As long as there are only pre-releases, the `latest` address above does not work. Use the address of the
+The `latest` address above does not work while only pre-releases are available. Use the address of the
 pre-release instead:
 
 ```shell
 release=https://github.com/seatplus/core/releases/download/5.2.0-rc.1
 ```
 
+The `.env.example` file for a pre-release pins `SEATPLUS_IMAGE` to that pre-release. After 5.2.0 is
+released, set `SEATPLUS_IMAGE=ghcr.io/seatplus/seatplus:5` in `.env` to get updates.
 {% /callout %}
 
 ---
@@ -83,20 +85,32 @@ EVE_CLIENT_ID=your-client-id
 EVE_CLIENT_SECRET=your-secret-key
 ```
 
-`APP_URL` is the public address without a slash at the end. The EVE login sends users back to
+`APP_URL` is the public address without a trailing slash. After login, EVE sends users back to
 `APP_URL/auth/eve/callback`, so this address must exactly match the callback URL registered for your EVE
 application.
 
-Then choose a reverse proxy. If nothing else runs on ports 80 and 443 of this server, use the included
-Caddy and add:
+Then choose a reverse proxy for HTTPS. Edit the existing lines in `.env` for one of the two options
+below.
+
+**Option 1: You have no proxy.** The included Caddy handles HTTPS and the certificate. Ports 80 and 443
+must be reachable from the internet.
 
 ```dotenv
-TRUSTED_PROXIES=private_ranges
 COMPOSE_PROFILES=proxy
+TRUSTED_PROXIES=private_ranges
 ```
 
-If you already run nginx, Traefik or another proxy, see
-{% link href="/docs/configuration#reverse-proxy" %}Reverse proxy{% /link %} instead.
+**Option 2: You have your own proxy.** If you use a proxy such as nginx or Traefik, forward your domain
+to port 8080 on this server.
+
+```dotenv
+HTTP_BIND=0.0.0.0
+TRUSTED_PROXIES=private_ranges
+```
+
+Your proxy must send the `X-Forwarded-*` headers. Use a firewall outside this server to block internet
+access to port 8080 because Docker bypasses `ufw`. Details are in
+{% link href="/docs/configuration#reverse-proxy" %}Reverse proxy{% /link %}.
 
 ---
 
@@ -108,7 +122,8 @@ If you already run nginx, Traefik or another proxy, see
 
 This time `.env` exists, so the script starts the stack and waits until every container is healthy. On
 the first start, the `migrate` container creates the database schema before the web interface and the
-queue start.
+queue start. At the end, the script prints the address to open. If you use your own proxy, the script
+also prints the port your proxy must forward requests to.
 
 If the script reports a problem, run:
 
@@ -137,7 +152,7 @@ The command lists the matching users. Enter your `user_id` and confirm.
 
 | Container   | Does |
 | :---------- | :--- |
-| `web`       | Serves the web interface on `127.0.0.1:8080` without TLS |
+| `web`       | Serves the web interface on port 8080 without TLS, on `127.0.0.1` unless you set `HTTP_BIND` |
 | `horizon`   | Runs the queue workers that fetch data from ESI |
 | `scheduler` | Starts the schedules you configure in Seatplus |
 | `migrate`   | Upgrades the database on every start, then exits |

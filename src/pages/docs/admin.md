@@ -123,10 +123,9 @@ Waiting jobs and sessions are removed, so users log in again.
 
 ### Move to a new server
 
-1. On the new server, download the files as in
-   {% link href="/docs/installation#1-download-the-files" %}step 1 of the installation{% /link %}.
-2. Copy your `.env` and a backup there. Do not run `./seatplus.sh install` first; it would create a new
-   `.env`.
+1. On the new server, follow {% link href="/docs/installation" %}steps 1 to 4 of the installation{% /link %}.
+   In step 3, replace the new `APP_KEY` in `.env` with your copy of the old key.
+2. Copy a backup into `backups/` on the new server.
 3. Run `./seatplus.sh restore backups/<backup>`.
 4. Point the domain to the new server.
 

@@ -134,9 +134,11 @@ The database and Redis run on an internal Docker network and publish no ports. T
 docker compose ps
 ```
 
-Only `web` may show a port, bound to `127.0.0.1` or the private address you set in `HTTP_BIND`. If you
-use the included Caddy, `proxy` may also show ports 80 and 443. The containers run with a read-only file
-system, without Linux capabilities and with `no-new-privileges`.
+Only `web` may show a port. By default, the port is bound to `127.0.0.1`. If you use your own proxy, the
+port is bound to `0.0.0.0`. In that case, use a firewall outside the server to block internet access to
+the port because Docker bypasses `ufw`. If you use the included Caddy, `proxy` may also show ports 80 and
+443. The containers run with a read-only file system, without Linux capabilities, and with
+`no-new-privileges`.
 
 ## Reporting a vulnerability
 

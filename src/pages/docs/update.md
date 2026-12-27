@@ -52,34 +52,30 @@ To move to a specific release, set it in `SEATPLUS_IMAGE` and run `./seatplus.sh
 ## New compose.yaml, Caddyfile or seatplus.sh
 
 These three files are not part of the image, so `update` does not change them. If the release notes
-mention one of them, download them again as in
-{% link href="/docs/installation#1-download-the-files" %}step 1 of the installation{% /link %}. Your
-`.env` and `compose.override.yaml` files stay unchanged.
+mention one of these files, repeat
+{% link href="/docs/installation#1-download-the-files" %}step 1 of the installation{% /link %} in the same
+directory. Skip the `mkdir` line. Then run `./seatplus.sh update`. Your `.env` and
+`compose.override.yaml` files stay unchanged.
 
 ---
 
 ## Update without the script
 
-Stop the jobs and upgrade the database first:
+You can also update the whole stack with Dockhand or with the following command:
 
 ```shell
-docker compose pull && docker compose stop horizon scheduler \
-  && docker compose run --rm migrate && docker compose up -d --wait
+docker compose pull && docker compose up -d
 ```
 
-If `migrate` fails, `docker compose start horizon scheduler` starts the old jobs again. A manual update
-does not create a backup. Run `./seatplus.sh backup` before updating.
+Neither method creates a backup, so run `./seatplus.sh backup` first. Compose removes the old containers
+before the database upgrade, so Seatplus is down until running jobs have finished. If the database
+upgrade fails, Seatplus stays down until you set the old version in `SEATPLUS_IMAGE` and run
+`docker compose up -d`.
 
-{% callout type="warning" title="A plain pull and up" %}
-`docker compose pull && docker compose up -d` also works, but Compose removes the old containers first.
-Seatplus is then down until running jobs have finished. If the database upgrade fails, Seatplus stays
-down until you set the previous version in `SEATPLUS_IMAGE` and run `docker compose up -d --wait`.
-{% /callout %}
-
-{% callout type="warning" title="Tools that update single containers" %}
-Tools such as Dockhand or Watchtower must update the whole stack. If you replace only `web`, the
-container becomes unhealthy. The included Caddy then returns 503, but other proxies keep forwarding
-requests to the unhealthy container. Run `docker compose up -d --wait` to repair the stack.
+{% callout type="warning" title="Update the whole stack" %}
+A tool such as Dockhand or Watchtower must update every container in the stack. If the tool replaces only
+`web`, that container becomes unhealthy. The included Caddy then returns 503, but other proxies keep
+forwarding requests to the unhealthy container. Run `docker compose up -d --wait` to repair the stack.
 {% /callout %}
 
 ---
