@@ -169,34 +169,43 @@ When you retire or move a page, add a redirect to `next.config.js` rather than l
 
 ## Screenshots
 
-Screenshots are **not** captured by hand. They come from the browser test suite in the
-`seatplus/core` package, which drives a real instance and captures each view. That is what keeps them
-consistent with each other and refreshable when the interface changes.
+Screenshots are **not** captured by hand. The browser test suite in `seatplus/core` drives a real instance
+and captures each view. Using the suite keeps screenshots consistent and lets you refresh them when the
+interface changes.
 
-To refresh every image:
+You can get screenshots in two ways:
+
+- **From CI.** For every pull request in `seatplus/core`, CI runs the browser tests and pushes the
+  screenshots to the `screenshots-pr-<number>` branch. Fetch the branch while the pull request is open
+  because the branch is deleted when the pull request closes:
+
+  ```shell
+  git clone --depth 1 --branch screenshots-pr-321 https://github.com/seatplus/core.git /tmp/shots
+  ```
+
+- **Locally.** In a {% link href="/docs/contributing/installation" %}development checkout{% /link %} of
+  `seatplus/core`, run `composer browser`. The suite saves screenshots in `tests/Browser/Screenshots/`.
+
+Then, in this repository:
 
 ```shell
-# in a seatplus/core checkout
-composer run browser
+python scripts/import_screenshots.py --source /tmp/shots
 ```
 
-```shell
-# in this repository
-python scripts/import_screenshots.py
-```
-
-The script crops each capture to its content — the raw captures are 1728×1117 regardless of how tall
-the page really is — and copies the ones named in its `MANIFEST` into `public/images/`.
+The script needs Pillow. Raw screenshots are 1728×1117 regardless of page height. The script crops each
+screenshot to its content and copies the screenshots listed in its `MANIFEST` into `public/images/`.
+A missing entry is an error. Check the result with `git diff --stat public/images` and look at the images
+that changed: a test that now captures a different state produces a valid image of the wrong screen.
 
 To document a screen that has no screenshot yet:
 
-1. Add a `snap($page, 'my-view')` call to the relevant browser test in the `seatplus/web` package.
-2. Run the suite in `seatplus/core` to produce `my-view-desktop.png`.
+1. Add a `snap($page, 'my-view')` call to the relevant test under `tests/Browser` in `seatplus/core`.
+2. Run the suite, locally or in a pull request, to produce `my-view-desktop.png`.
 3. Add `'my-view': 'section/my-view.png'` to the `MANIFEST` in `scripts/import_screenshots.py`.
 4. Run the import script and reference `/images/section/my-view.png` in your page.
 
-Only the desktop captures are used. The suite also produces iPhone captures, which the docs do not
-currently ship.
+The docs use only desktop screenshots. The suite also produces iPhone screenshots, which the docs do
+not currently ship.
 
 ---
 

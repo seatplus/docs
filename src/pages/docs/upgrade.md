@@ -23,8 +23,8 @@ with Traefik, MariaDB and a `src` directory.
 
 ## From Seatplus 4 or older to 5.2
 
-{% callout type="warning" title="There is no migration" %}
-Seatplus 5.2 stores its data in PostgreSQL and starts from a new database schema. Seatplus cannot read
+{% callout type="warning" title="There is no upgrade to 5.2" %}
+Seatplus 5.2 is a new start, not an update of 4.x. It stores its data in PostgreSQL and starts from a new database schema. Seatplus cannot read
 the MariaDB database from a base-app installation, and no tool can convert that database. Moving to 5.2
 means a new installation with an empty database.
 {% /callout %}

@@ -88,7 +88,7 @@ const navigation = [
     links: [
       { title: 'How to contribute', href: '/docs/contributing/how-to-contribute' },
       { title: 'Dev environment', href: '/docs/contributing/installation' },
-      { title: 'Package development', href: '/docs/contributing/packages' },
+      { title: 'Plugin development', href: '/docs/contributing/packages' },
       { title: 'Writing docs', href: '/docs/contributing/writing-docs' },
     ],
   },

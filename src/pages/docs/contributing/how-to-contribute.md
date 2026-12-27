@@ -17,8 +17,8 @@ experience.
 | --- | --- |
 | Have not written code and do not intend to | File bug reports and feature requests on [GitHub](https://github.com/seatplus/seatplus/issues), and talk to us on [Discord](https://discord.gg/3UR5uDDMjK) |
 | Want to help without setting up an instance | [Writing docs](/docs/contributing/writing-docs) — no PHP, no database, no EVE application needed |
-| Know PHP and Laravel | The backend packages: `eveapi`, `auth`, `esi-client` |
-| Know Vue but not PHP | The `web` package's Vue pages and components |
+| Know PHP and Laravel | The backend modules in `seatplus/core`: `modules/eveapi`, `modules/auth`, and `modules/web` |
+| Know Vue but not PHP | The Vue pages and components under `resources/js` in `seatplus/core` |
 | Can write JavaScript tests | Frontend test coverage, which is the thinnest part of the project |
 | Are learning either stack | Ask on Discord for something small and scoped — this is a good project to learn on |
 
@@ -31,46 +31,64 @@ Do not report security vulnerabilities in public issues. See {% link href="/docs
 
 ## How the code is organised
 
-Seatplus is not one repository. It is a set of Composer packages assembled by a core application, and
-which repository you work in depends on what you are changing.
+Since 5.2, Seatplus has been developed in one repository, [seatplus/core](https://github.com/seatplus/core).
+The repository contains the Laravel application, the three modules, the frontend, the browser tests,
+the container image, and the files operators install.
+
+| Path in `seatplus/core` | Contains |
+| --- | --- |
+| `modules/eveapi` | The data layer: models, ESI jobs, and scope definitions |
+| `modules/auth` | EVE SSO, roles, permissions, control groups and scope compliance |
+| `modules/web` | Controllers and services for the web interface |
+| `resources/js` | The Vue frontend: Inertia pages and components |
+| `tests/Browser` | Browser tests against the assembled application |
+| `docker/`, `deploy/` | The production image, `compose.yaml`, `Caddyfile` and `seatplus.sh` |
+| `docs/` | Developer documentation: installation, plugins, and releases |
+
+Dependencies go in one direction. `web` uses `auth`, and `auth` uses `eveapi`, never the reverse.
+
+A few repositories stay separate:
 
 | Repository | Contains |
 | --- | --- |
-| [core](https://github.com/seatplus/core) | The Laravel application that assembles the packages. Where the app is actually run, built and browser-tested |
-| [web](https://github.com/seatplus/web) | The web interface: routes, controllers, Inertia pages, Vue components |
-| [eveapi](https://github.com/seatplus/eveapi) | The data layer: models, ESI jobs, scope definitions |
-| [auth](https://github.com/seatplus/auth) | Authentication, permissions, control groups, affiliations |
 | [esi-client](https://github.com/seatplus/esi-client) | A standalone ESI client library |
 | [esi-schema](https://github.com/seatplus/esi-schema) | ESI schema handling |
 | [docs](https://github.com/seatplus/docs) | This documentation site |
-| [base-app](https://github.com/seatplus/base-app) | The Docker Compose setup end users install |
 
-{% callout type="note" title="The web package cannot run on its own" %}
-`web` has no `artisan` and no application to serve. To see a frontend change in a browser you need it
-linked into a `core` checkout, which is also the only place the browser tests exist. Set that up with
-[Dev environment](/docs/contributing/installation) and
-[Package development](/docs/contributing/packages).
+{% callout type="warning" title="Do not open pull requests against web, auth or eveapi" %}
+The repositories [seatplus/web](https://github.com/seatplus/web),
+[seatplus/auth](https://github.com/seatplus/auth) and [seatplus/eveapi](https://github.com/seatplus/eveapi)
+still exist, but only as read-only copies. CI pushes the modules to these repositories
+on every change to `main` and on every release so plugins can require the modules with Composer.
+Change the code in `seatplus/core`.
+[base-app](https://github.com/seatplus/base-app) is the Seatplus 4 installation and is no longer used.
 {% /callout %}
 
 ---
 
 ## Getting a change merged
 
-1. **Talk about it first if it is not small.** Open an issue or ask on Discord. It saves you building
-   something that will not be accepted, and it is how you find out whether someone is already on it.
-2. **Work on a branch** in a fork, off the current development branch rather than a release tag.
-3. **Write tests.** The backend packages use [Pest](https://pestphp.com), and each has its own
-   `composer run test`. Coverage and type coverage are enforced in CI, so an untested addition will
-   fail the build rather than merely be frowned upon.
-4. **Run the linters** the package configures — the PHP packages use PHPStan and a code-style fixer;
-   `web` and `docs` use ESLint.
-5. **Open a pull request** against the repository you changed. If a change spans packages, say so in
-   each pull request and link them, since they will need to be merged and released together.
-6. **Expect review.** This is a small project; feedback is usually direct and quick.
+For the rules, see [CONTRIBUTING.md](https://github.com/seatplus/core/blob/main/CONTRIBUTING.md) in
+`seatplus/core`. In short:
 
-If you are changing the web interface, note that CI validates the production frontend build inside
-`core`, not inside `web` — a package has no application to build against. A change that lints cleanly
-in `web` can still break the real build, so run it in `core` before you open the pull request.
+1. **If the change is more than a small one, discuss it first.** Open an issue or ask on Discord to avoid building something
+   that will not be accepted and to find out whether someone is already working on the change.
+2. **Branch from `main`** and open the pull request against `main`.
+3. **Write small [conventional commits](https://www.conventionalcommits.org)**, for example
+   `fix(auth): …`. Mark a breaking change with `!`. The release notes are generated from these commits.
+4. **Write tests.** The suites use [Pest](https://pestphp.com). Type coverage is enforced in CI.
+5. **Run `composer test`** before you push. The command runs Pint, PHPStan, type coverage, Rector,
+   and all test suites. A pull request needs a green `ci` check.
+6. **Describe what you changed and how you tested the change.** CI posts screenshots from the browser
+   tests in a comment on your pull request to help reviewers assess interface changes.
+
+{% callout type="note" title="Changes to the database schema" %}
+During an update, migrations run while the old containers still use the database. Follow these strict
+rules. Do not use `down()` or application code. Never edit a released migration. Expand first and contract
+in the next minor release. Read the
+[Migrations section](https://github.com/seatplus/core/blob/main/CONTRIBUTING.md#migrations) before you
+touch the schema.
+{% /callout %}
 
 ---
 
