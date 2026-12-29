@@ -154,6 +154,12 @@ the journal and the transactions for each character, exactly as the
 A tab can be empty for a legitimate reason: if the character's token never carried the relevant scope,
 that data was never fetched. That is a compliance finding, not a fault.
 
+{% callout type="warning" title="Item contents and contract details do not open here" %}
+If you hold only `view member compliance` or the Director role, opening the contents of an item or the
+details of a contract from **Inspect** fails with a 403 error. The lists on the tabs work. This is a
+known limitation of Seatplus 5.2.
+{% /callout %}
+
 ### Sub-tabs on the Assets and Contracts tabs
 
 The two tabs handle the watchlist differently, and both are easy to misread.

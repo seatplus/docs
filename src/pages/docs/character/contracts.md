@@ -106,12 +106,12 @@ not authorised for is dropped by the query rather than honoured.
 
 Two things about the picker's contents catch people out:
 
-- **A character with no stored contracts is not offered.** The candidate list is filtered to characters
+- **A character with no stored contracts is not offered.** This includes your own characters. The candidate list is filtered to characters
   that already have at least one stored contract, so a character you are authorised for but who has
   never been updated is missing from the picker — the same symptom as the empty page described above,
   one step earlier.
-- **Characters with an open application to you are offered anyway**, whether or not a role grants you
-  `contracts` over them.
+- **Applicants are not offered.** A recruiter sees an applicant's data only on the application page. See
+  [Reviewing applications](/docs/recruitment/reviewing).
 
 See [Characters and accounts](/docs/concepts/characters-and-accounts).
 

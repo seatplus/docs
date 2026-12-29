@@ -200,13 +200,12 @@ item fetch alike.
 Two things about what the picker offers are worth knowing, because they explain most "why can I not see
 this character" questions:
 
-- **A character with no stored assets is not in the picker.** The candidate list is filtered to
+- **A character with no stored assets is not in the picker.** This includes your own characters. The candidate list is filtered to
   characters that already have at least one stored asset, so a character you are fully authorised for
   but who has never been updated does not appear at all. This is the common case, and it looks
   identical to a permission problem.
-- **Characters with an open application to you appear anyway.** Anyone whose account has an open
-  application to a corporation you can accept or deny for is added to the list regardless of whether
-  any role grants you `assets` over them.
+- **Applicants are not offered.** A recruiter sees an applicant's data only on the application page. See
+  [Reviewing applications](/docs/recruitment/reviewing).
 
 See [Characters and accounts](/docs/concepts/characters-and-accounts) and
 [Permissions and control groups](/docs/concepts/permissions).

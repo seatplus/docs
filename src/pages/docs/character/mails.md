@@ -116,11 +116,11 @@ authorised for is dropped before any mail is read.
 
 Two things about the picker's contents are worth knowing:
 
-- **A character with no stored mail is not offered.** The candidate list is filtered to characters that
+- **A character with no stored mail is not offered.** This includes your own characters. The candidate list is filtered to characters that
   already have at least one stored mail, so a character you are authorised for but who has never been
   updated does not appear in the picker at all.
-- **Characters with an open application to you are offered anyway**, whether or not a role grants you
-  `mails` over them.
+- **Applicants are not offered.** A recruiter sees an applicant's data only on the application page. See
+  [Reviewing applications](/docs/recruitment/reviewing).
 
 See [Characters and accounts](/docs/concepts/characters-and-accounts).
 

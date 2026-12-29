@@ -106,8 +106,8 @@ is known. The chart loads after the rest of the page, so it appears a moment lat
 ## Selecting characters
 
 By default, you see one set of cards for each of **your own characters**. **Select Character** widens
-that to the characters a role grants you `wallet_journals` over — plus, as on every character page, any
-character with an **open application to you**, which needs no role at all.
+that to the characters a role grants you `wallet_journals` over. Applicants are not offered; a
+recruiter sees their data only on the application page.
 
 Whatever route you take, the selection is only a filter — a `character_id` you are not authorised for is
 dropped by the query. See [Characters and accounts](/docs/concepts/characters-and-accounts).

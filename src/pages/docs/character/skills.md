@@ -100,11 +100,11 @@ selection is only ever a filter — an id you have no claim on is dropped by the
 
 Two things about the picker's contents explain most surprises:
 
-- **A character with no stored skills is not offered.** The candidate list is filtered to characters
+- **A character with no stored skills is not offered.** This includes your own characters. The candidate list is filtered to characters
   that already have at least one stored skill, so a character you are authorised for but who has never
   been updated is absent from the picker entirely — which looks exactly like a permission problem.
-- **Characters with an open application to you are offered anyway**, whether or not a role grants you
-  `skills` over them.
+- **Applicants are not offered.** A recruiter sees an applicant's data only on the application page. See
+  [Reviewing applications](/docs/recruitment/reviewing).
 
 See [Characters and accounts](/docs/concepts/characters-and-accounts).
 

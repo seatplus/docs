@@ -106,11 +106,11 @@ a filter rather than an escalation: an id you are not authorised for is dropped 
 
 Two things about the picker's contents are worth knowing:
 
-- **A character with no stored contacts is not offered.** The candidate list is filtered to characters
+- **A character with no stored contacts is not offered.** This includes your own characters. The candidate list is filtered to characters
   that already have at least one stored contact — the same condition that decides whether a card is
   built. A character you are authorised for but who has never been updated is absent from the picker.
-- **Characters with an open application to you are offered anyway**, whether or not a role grants you
-  `contacts` over them.
+- **Applicants are not offered.** A recruiter sees an applicant's data only on the application page. See
+  [Reviewing applications](/docs/recruitment/reviewing).
 
 See [Characters and accounts](/docs/concepts/characters-and-accounts).
 

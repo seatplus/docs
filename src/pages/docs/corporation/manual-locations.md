@@ -61,12 +61,12 @@ suggest competing names for the same id, which is what the review screen exists 
 The button is deliberately absent from the asset tabs inside a recruitment review or an employment
 inspection. A reviewer looking at somebody else's assets cannot file suggestions from there.
 
-{% callout type="warning" title="A location Seatplus has already recorded is rejected, silently" %}
-The submit endpoint validates the location id as **not yet present** in Seatplus's locations table. When
-a row already exists for that id — which is the normal state for a location whose resolution has been
-attempted and failed — the submission is rejected on that field, and the modal renders validation
-messages only for the name and solar system fields. The modal stays open with nothing to explain
-itself. If your suggestion appears to do nothing, this is why.
+Seatplus refuses a suggestion only if the location is already resolved as a station or a structure.
+The form then shows the reason.
+
+{% callout type="warning" title="Seatplus 5.2.0 refuses every suggestion" %}
+In 5.2.0, the form rejects every suggestion from an asset card and shows no reason. Update to 5.2.1 or
+newer to suggest names.
 {% /callout %}
 
 ## Reviewing suggestions
