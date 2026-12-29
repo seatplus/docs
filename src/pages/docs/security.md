@@ -7,45 +7,58 @@ This page explains how to protect the credentials of your Seatplus installation.
 
 ## What is sensitive
 
-Two kinds of data need protection: the `.env` files and the database.
+Two kinds of data need protection: the `.env` file and the database.
 
-The Docker setup uses two `.env` files:
+The `.env` file in the installation directory holds all secrets of your installation, including the EVE
+SSO client ID and secret (`EVE_CLIENT_ID`, `EVE_CLIENT_SECRET`), the application key (`APP_KEY`), and the
+database and Redis passwords (`DB_PASSWORD`, `REDIS_PASSWORD`). Only you may read the file:
 
-* `.env` in the installation folder (for example `/opt/seatplus/.env`). It holds the EVE SSO client ID and secret (`EVE_CLIENT_ID`, `EVE_CLIENT_SECRET`) and the database password (`DB_PASSWORD`).
-* `src/.env`. It holds the application key (`APP_KEY`).
+```shell
+chmod 600 .env
+```
 
-The database stores an EVE SSO refresh token for every character that logged in. It also stores the most recent access token of each character. An access token is valid for about 20 minutes. A database dump therefore contains credentials.
+`./seatplus.sh doctor` warns when other users can read `.env`.
 
-A refresh token alone is not enough to get new access tokens. That also requires the client secret from `.env`. If an attacker gets a dump **and** the `.env` file, they can read the data of all your characters with the scopes those characters granted. Do not store the two together.
+For each character that has logged in, the database stores an EVE SSO refresh token encrypted with
+`APP_KEY`. A database dump therefore contains credentials. Access tokens are valid for about 20 minutes
+and are stored only in the Redis cache.
+
+A refresh token alone is not enough to get new access tokens. You need `APP_KEY` to decrypt the refresh
+token and the client secret to use the token. If an attacker gets a dump **and** the `.env` file, they
+can read the data of all your characters with the scopes those characters granted. Do not store the two
+together.
 
 ## Backups
+
+`./seatplus.sh backup` writes each backup to a directory under `backups/` with the files `database.dump` and `VERSION`. See {% link href="/docs/admin#backups" %}Backups{% /link %}.
 
 * Encrypt backups before they leave the server. For example with [age](https://age-encryption.org):
 
     ```shell
-    age -r <your-age-public-key> -o seatplus_backup.sql.gz.age seatplus_backup.sql.gz
+    tar -C backups -cz 20270101T120000Z-5.2.0 | age -r <your-age-public-key> -o 20270101T120000Z-5.2.0.tar.gz.age
     ```
 
     or with gpg:
 
     ```shell
-    gpg --encrypt --recipient <your-key-id> seatplus_backup.sql.gz
+    tar -C backups -cz 20270101T120000Z-5.2.0 | gpg --encrypt --recipient <your-key-id> -o 20270101T120000Z-5.2.0.tar.gz.gpg
     ```
 
-* Restrict access to backup files and folders:
+* Restrict access to the backup directory:
 
     ```shell
-    chmod 600 seatplus_backup.sql.gz.age
+    chmod -R go-rwx backups
     ```
 
-* Keep backups of `.env` and `src/.env` separate from database dumps. Use a different location and, if possible, a different encryption key.
-* Delete unencrypted dumps after you encrypt them.
+* Store the key separately because backups do not contain `APP_KEY`. Keep a copy of `.env`, or at least a
+  copy of `APP_KEY`, away from the backups. Use a different location and, if possible, a different
+  encryption key.
 
 ## Never share
 
 Do not post the following in Discord, GitHub issues or any other public place:
 
-* The contents of `.env` or `src/.env`
+* The contents of `.env`
 * Database dumps, or parts of them that contain tokens
 * Unredacted logs
 
@@ -55,21 +68,28 @@ When you ask for help, remove secrets, tokens and passwords from logs and screen
 
 1. Go to the [EVE Online Developers portal](https://developers.eveonline.com/applications) and regenerate the secret of your application.
 2. Put the new secret in `EVE_CLIENT_SECRET` in `.env`.
-3. Restart the containers:
+3. Apply the change:
 
     ```shell
-    docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+    docker compose up -d --wait
     ```
 
 The old secret stops working. Leaked refresh tokens cannot be used without it.
 
-If `src/.env` leaked too, rotate `APP_KEY`:
+If `.env` leaked too, replace `APP_KEY` as well. Create a new key:
 
 ```shell
-docker-compose exec php php artisan key:generate --force
+docker compose exec web php artisan key:generate --show
 ```
 
-Then restart the containers. All users are logged out and must log in again. Laravel can keep accepting the old key if you put it in `APP_PREVIOUS_KEYS`. This keeps sessions valid, but it also keeps the leaked key valid. After a leak, do not set `APP_PREVIOUS_KEYS`.
+Put the new key in `APP_KEY` in `.env`, store a copy outside the server, and run
+`docker compose up -d --wait`. All users are logged out.
+
+Normally, you would move the old key to `APP_PREVIOUS_KEYS`. See
+{% link href="/docs/admin#app-key" %}APP_KEY{% /link %}. Keeping the old key there preserves access to
+the refresh tokens but also keeps the leaked key valid. After a leak, do not set `APP_PREVIOUS_KEYS`. The
+refresh tokens encrypted with the old key then become unreadable, and every user has to log in again with
+every character. Backups from before the change also need the old key.
 
 Affected characters may have to log in again. Players who want to be sure can revoke access for your application on the [third-party applications page](https://community.eveonline.com/support/third-party-applications/) and then log in to Seatplus again.
 
@@ -99,28 +119,26 @@ esi-wallet.read_character_wallet.v1
 esi-wallet.read_corporation_wallets.v1
 ```
 
-Plugins can need more scopes. Add them only when you install such a plugin.
+Some plugins need additional scopes. Add those scopes only when you install a plugin that needs them.
 
-Which of these scopes users are asked for is configured in Seatplus. See {% link href="ssoScopes" %}SSO Scopes{% /link %}.
+In Seatplus, you configure which of these scopes users are asked to grant. See
+{% link href="/docs/concepts/sso-scopes" %}ESI scopes and compliance{% /link %}.
 
 ## Production settings
 
-Set these values in `.env` in the installation folder:
+The image sets `APP_ENV=production` and `APP_DEBUG=false`. `compose.yaml` does not pass these variables from `.env`, so a line for them in `.env` has no effect. Do not override them in a `compose.override.yaml`: with `APP_DEBUG=true`, error pages can show configuration values and secrets.
 
-```dotenv
-APP_DEBUG=false
-APP_ENV=production
-```
-
-The Docker setup passes them to the containers as environment variables. They override the values in `src/.env`, so changing them in `src/.env` has no effect. With `APP_DEBUG=true`, error pages can show configuration values and secrets.
-
-Do not publish the database port to the host. Start the containers with `docker-compose.prod.yml`, not `docker-compose.dev.yml`. The dev file publishes the database and Redis ports. Check that no port is open:
+The database and Redis run on an internal Docker network and publish no ports. The web interface listens on `127.0.0.1:8080` by default. Check that nothing else is open:
 
 ```shell
-docker-compose ps
+docker compose ps
 ```
 
-The database and Redis rows must not show a mapping like `0.0.0.0:3306->3306/tcp`.
+Only `web` may show a port. By default, the port is bound to `127.0.0.1`. If you use your own proxy, the
+port is bound to `0.0.0.0`. In that case, use a firewall outside the server to block internet access to
+the port because Docker bypasses `ufw`. If you use the included Caddy, `proxy` may also show ports 80 and
+443. The containers run with a read-only file system, without Linux capabilities, and with
+`no-new-privileges`.
 
 ## Reporting a vulnerability
 

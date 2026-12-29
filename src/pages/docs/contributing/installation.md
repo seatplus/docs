@@ -1,97 +1,125 @@
 ---
-title: Dev Environment
-description: Learn how to setup a development environment.
+title: Dev environment
+description: Set up a local development checkout of seatplus/core with PHP, PostgreSQL, and Redis, run the application, and run the test suites and browser tests.
 ---
 
-This section explains how to install the development environment. The development environment is a combination of a local docker-compose and a local traefik.
-Seatplus aims to use the same container architecture as the production environment whilst enabling the best developer experience. 
-This is why you need the base-app for development.
+You develop Seatplus in a checkout of [seatplus/core](https://github.com/seatplus/core). The application
+runs directly on your machine with PHP. You can run PostgreSQL and Redis wherever you like, for example,
+locally or in containers.
 
-{% callout type="note" title="Assumptions" %}
-This guide assumes you have docker and docker-compose installed. Furthermore, it assumes that you have git and php installed.
-{% /callout %}
+{% .lead %}
 
-## Download base-app
+This page follows the [README of seatplus/core](https://github.com/seatplus/core#development). If the
+two disagree, the README is right.
 
-Optionally create and navigate into your Seatplus directory where the app is going to be installed in
+---
 
-```shell
-mkdir seatplus && cd seatplus
-```
+## Requirements
 
-run
-```shell
-git clone https://github.com/seatplus/base-app .
-```
+| Tool | Version |
+| :--- | :------ |
+| PHP | 8.5, with the extensions `pgsql`, `redis`, `pcntl`, `posix` and `sockets` |
+| Composer | 2 |
+| Node.js | 22 |
+| PostgreSQL | 17 |
+| Redis | 7 |
 
+You also need an EVE Online application for development, with a callback URL that points to your local
+instance, for example `http://localhost:8000/auth/eve/callback`. See
+{% link href="/docs/configuration#esi" %}Configuration{% /link %}.
 
-## Start Traefik
+---
 
-1) create the external docker network
-
-    ```shell
-    docker network create traefik
-    ```
-
-2) start traefik
-    ```shell
-    docker-compose -f traefik/docker-compose.yml -f traefik/docker-compose.dev.yml up -d
-    ```
-
-## Bootstrap your app
-We provided the base-app with a bootstrap shell script. It is designed for productive installations but you can use it for development as well.
+## Set up the checkout
 
 ```shell
-bash bootstrap.sh
+git clone https://github.com/seatplus/core.git seatplus-core
+cd seatplus-core
+composer install
+npm ci
+cp .env.example .env
+php artisan key:generate
 ```
 
-## Configure your development environment file
+Set `APP_URL` and the `EVE_*` values in `.env`. If your database or Redis uses nondefault settings, also
+set the `DB_*` and `REDIS_*` values. `EVE_CALLBACK_URL` must match your EVE application's callback URL.
+Then create the schema and start the frontend:
 
-1) define PID and PGID
-    This might be useful if you are working with a linux system.
-2) turn on debug mode
-    ```shell
-    APP_DEBUG=true
-    ```
-3) change APP_ENV to local
-    ```shell
-    APP_ENV=local
-    ```
-
-## Configure your development environment container
-
-Inside the `docker-compose.dev.yml` file you can find the following configuration:
-
-* DB Port: 3306 (User and PW you can find in the `.env` file)
-
-if needed change the port in the `docker-compose.dev.yml` file
-
-## Prepare source files
-
-Seatplus requires the `/src` directory to be present. This directory contains the source code of the app.
-
-1) Inside the base-app create and navigate to the src folder
-    ```shell
-    mkdir src && cd src
-    ```
-
-2) Run the following command to create the application in the `/src` directory:
-
-    ```shell
-    php composer create-project seatplus/core . --prefer-dist --no-dev --no-ansi
-    ```
-
-## Start the App
-to start the app simply run
 ```shell
-docker-compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+php artisan migrate
+npm run dev
 ```
 
+Run the application and the queue worker in two more terminals:
 
-Please refer to {% link href="admin" %}Admin{% /link %} for further information and guides of administrating your Seatplus install.
-Topics may be: Superuser, Backup, Restore, Plugin Installation etc.
+```shell
+php artisan serve
+php artisan horizon
+```
 
-{% callout type="note" title="Build Frontend Assets" %}
-It might happen that the node container stops running and stops the webpack build. 
-If this happens restart the container and run the following command: `docker-compose restart node`
-{% /callout %}
+Open the address that `php artisan serve` prints, log in, and make yourself a superuser:
+
+```shell
+php artisan seatplus:assign:superuser "Your Character Name"
+```
+
+Continue with {% link href="/docs/first-run" %}First run{% /link %} to create the schedules and the scope
+requirements.
+
+---
+
+## A database from before 5.2
+
+Seatplus 5.2 starts from a new baseline of migrations. A database created before that baseline cannot be
+migrated: `php artisan migrate` stops with `Duplicate table: … already exists`. Recreate the database.
+Doing so deletes all data in the database:
+
+```shell
+php artisan migrate:fresh && php artisan permission:cache-reset
+```
+
+Until the first 5.2 release, schema changes are made in the baseline migrations themselves, so you may
+need the same command after pulling `main`. From the 5.2 release on, every change is a new migration.
+
+---
+
+## Run the tests
+
+The suites use four databases: `<DB_DATABASE>_web_test`, `<DB_DATABASE>_auth_test`,
+`<DB_DATABASE>_eveapi_test` and `<DB_DATABASE>_test`. Create them once, for example:
+
+```shell
+for suffix in web_test auth_test eveapi_test test; do createdb "seatplus_$suffix"; done
+```
+
+Because the tests wipe the database they use, they refuse to run unless the database name ends in `_test`.
+
+```shell
+composer test                 # lint, types, type coverage, rector, all suites
+scripts/test.sh suite web     # one suite: web, auth, eveapi or core
+scripts/test.sh lines auth    # line coverage of auth or eveapi, needs pcov or Xdebug
+```
+
+### Browser tests
+
+The browser tests need a frontend build and Chromium. They also save the screenshots used in
+this documentation to `tests/Browser/Screenshots/`.
+
+```shell
+npm run playwright:install    # once
+php artisan wayfinder:generate && npm run build
+composer browser              # or composer browser:debug to watch it
+```
+
+---
+
+## Differences from production
+
+Some behavior differs outside a `production` environment. In particular, the check that blocks pages
+until a user has granted every required ESI scope **short-circuits outside `production`**. With
+`APP_ENV=local`, you are never prompted and everything looks compliant. Validate scope configuration
+against an instance with `APP_ENV=production`, for example the image built with
+{% link href="/docs/installation" %}the production installation{% /link %}.
+
+To write a plugin rather than change Seatplus itself, continue to
+{% link href="/docs/contributing/packages" %}Plugin development{% /link %}.

@@ -1,67 +1,84 @@
 ---
-title: Hard- & Software Requirements
-description: 2 CPU, 2 GB RAM, 8-10 GB and docker-compose this what you need to start with seatplus.
+title: Requirements
+description: What you need before installing Seatplus — a Linux server with Docker, a domain name, an EVE Online application, and enough CPU, memory and disk for the number of characters you track.
 ---
 
+Seatplus ships as a container image with a Docker Compose stack. Every instance runs the same image the
+project builds and tests. Using a single image makes support possible for a project this size.
 
-As seatplus is a one-man project it will only be available as
-docker-based installation. This ensures that users of seat-plus have the
-same environment as the developers and allows for better support in any
-case.
+{% .lead %}
 
-{% callout type="note" title="Traefik" %}
-Seatplus ships with traefik as a reverse proxy server. If you wish to configure your own nginx or apache server you are
-on yourself. If you have already traefik in use you may need to alter the external docker network inside the `docker-compose.yml` file.
-{% /callout %}
+---
 
+## Software
 
-## Hardware Requirements
+| Type           | Requirement        |
+| :------------- | :----------------- |
+| Operating system | Linux            |
+| Docker Engine  | 25 or newer        |
+| Docker Compose | v2.29 or newer     |
+| curl           | any current release |
 
-| Type                    | up to 25 characters                             | Up to 500 Characters     |
-|:------------------------|:------------------------------------------------|:-------------------------|
-| CPU                     | 2 core                                          | 2 core                   |
-| Memory                  | 2 GB of RAM (incl. swap)                        | 4 GB of RAM (incl. swap) |
-| Local Space             | 8-10 GB                                         | 15-20 GB                 |
+Follow the [official Docker Engine instructions](https://docs.docker.com/engine/install/) for your
+distribution. The Docker Engine packages include the Compose plugin, which you call as `docker compose`
+with a space. The old standalone `docker-compose` with a dash is not supported.
 
-{% callout type="warning" title="Disk space" %}
-Disk space requirements tend to grow the more character and the more history is persisted
-{% /callout %}
+You do not need Git, PHP, Composer or Node.js on the server. Everything Seatplus runs is inside the
+image.
 
-## Software Requirements
-
-| Type           | Requirement   |
-|:---------------|:--------------|
-| Docker         | ^ 20.10       |
-| Docker Compose | ^ 1.29, ^2.10 |
-| Git            | ^ 2.25        |
-
-{% callout type="note" title="Docker compose version" %}
-Docker Compose v2 brings Compose functionality into Docker itself. You’ll be able to use Compose wherever the latest Docker CLI is installed, no extra steps required. Underneath, Docker continues to use the features provided by the Compose project.
-
-Existing docker-compose commands should map directly to their new docker compose counterparts. In most cases, you can drop the dash with no further changes required.
-
-This documentation will use the old docker-compose commands. If you are using docker-compose v2 you may drop the dash.
-{% /callout %}
-
-### Installation of Docker & Docker Compose
-
-1) Please follow the [official instructions](https://docs.docker.com/engine/install/) for installing docker on your system.
-2) Please follow the [official instructions](https://docs.docker.com/compose/install/) for installing docker-compose on your system.
-
-{% callout type="note" title="Convinience Scripts" %}
-Alltough Docker does not reccomend to use the convenience scripts, we do. If you are using an ubuntu based system you may use the following script to install docker && docker compose in one go.
+{% callout type="note" title="Check what you have" %}
 
 ```shell
-curl -fsSL https://get.docker.com -o get-docker.sh
-sudo sh get-docker.sh
+docker version --format '{{.Server.Version}}'
+docker compose version
 ```
+
 {% /callout %}
 
-### Installation of git
+---
 
-You may need to install it
+## Network
 
-```shell
-sudo apt-get install git
-```
+- **A domain name** that points to the server, for example `seatplus.example.com`. The DNS record must
+  already resolve before you start.
+- **Ports 80 and 443 reachable from the internet**, if you use the Caddy reverse proxy that ships with
+  Seatplus. Caddy automatically obtains the TLS certificate for your domain. The certificate authority
+  must be able to reach Caddy. If you run your own reverse proxy, only that proxy needs these ports. See
+  {% link href="/docs/configuration#reverse-proxy" %}Reverse proxy{% /link %}.
 
+---
+
+## An EVE Online application
+
+Seatplus signs users in with EVE SSO and reads their data from ESI as an application you own. Register
+the application on [developers.eveonline.com](https://developers.eveonline.com/applications) with the
+callback URL `https://seatplus.example.com/auth/eve/callback`, using your own domain. The steps are in
+{% link href="/docs/configuration#esi" %}Configuration{% /link %}.
+
+---
+
+## Hardware
+
+The figures below are a starting point, not a hard limit. The left column shows estimates for a small
+corporation running Seatplus for its own members. The right column shows estimates for an alliance-sized
+instance tracking several hundred characters.
+
+| Type        | Up to 25 characters      | Up to 500 characters     |
+| :---------- | :----------------------- | :----------------------- |
+| CPU         | 2 cores                  | 2 cores                  |
+| Memory      | 2 GB of RAM (incl. swap) | 4 GB of RAM (incl. swap) |
+| Local space | 8-10 GB                  | 15-20 GB                 |
+
+The queue workers that fetch data from ESI use most of the memory and CPU. Resource use depends on how
+many characters you update and how often. Disk usage grows with the number of characters you track and
+the amount of history you keep. Seatplus stores assets, wallet journals, and mail for each character.
+These records accumulate over time, so plan for continued database growth.
+
+{% callout type="warning" title="Watch your disk" %}
+Running out of disk space is the most common cause of Seatplus failures. Monitor free space on the volume
+that holds your Docker data and size the volume for your expected needs in a year. Backups also take up
+space in the installation directory. See {% link href="/docs/admin#backups" %}Backups{% /link %}.
+{% /callout %}
+
+Once all of this is in place, continue with
+{% link href="/docs/installation" %}Installation{% /link %}.
