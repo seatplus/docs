@@ -140,7 +140,7 @@ This is the usual explanation for "I am still in the group but lost access" — 
 lists only active memberships, an inactive member disappears from the group entirely rather than showing
 as deactivated. See [Permissions and control groups](/docs/concepts/permissions).
 
-The re-check only runs when the `RoleMemberSync` job runs, which is not scheduled by default — see
+The recheck takes place when the hourly `RoleMemberSync` job runs and when the user logs in. See
 [Updating data from ESI](/docs/updating-data).
 
 ---
@@ -157,13 +157,10 @@ the requirement, and also removes that corporation from
 [Employment observation](/docs/personnel/observation) — unless its alliance still has an entry, which
 keeps the corporation observable.
 
-{% callout type="warning" title="Saving a job posting overwrites the corporation's entry" %}
-The **Manage required SSO scopes** panel on a job posting writes this same record, and always writes it as
-the **default** type. So editing a posting silently converts a `user`-type requirement to `default`,
-narrowing enforcement from the whole account to just the characters in that corporation — and saving a
-posting with no scopes selected **deletes the entry outright**.
-
-If you configure a corporation as the user type here, manage its scopes from this screen only. See
+{% callout type="note" title="Job postings edit the same entry" %}
+The **Manage corporation-wide SSO scopes** panel on a job posting writes this same record. The panel
+keeps the type of an existing entry. If you save the panel with no scopes selected, Seatplus asks for
+confirmation and then **deletes the entry**, including its type. See
 [Job postings and review stages](/docs/recruitment/job-postings).
 {% /callout %}
 

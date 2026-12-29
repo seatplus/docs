@@ -83,13 +83,17 @@ composer config repositories.example-plugin \
   '{"type": "path", "url": "../example-plugin", "options": {"symlink": false}}'
 composer require acme/example-plugin:@dev
 php artisan migrate
+php artisan permission:cache-reset
 npm run build
 ```
 
 `COMPOSER_ROOT_VERSION` is needed because Composer derives the version of the checkout from the branch
 name, and `dev-main` does not match the plugin's `seatplus/web: ^5.2`. The path repository copies the
 plugin instead of linking it, just as `composer test:plugin` does. After changing the plugin, rerun
-`composer update acme/example-plugin` and `npm run build`. `php artisan about` lists the installed plugins.
+`composer update acme/example-plugin` and `npm run build`. Seatplus caches permissions for 24 hours,
+so a new permission appears only after `permission:cache-reset`. `php artisan seatplus:upgrade`
+automatically
+resets the cache. `php artisan about` lists the installed plugins.
 Do not commit changes to `composer.json` or `composer.lock` in `seatplus/core`.
 
 ---

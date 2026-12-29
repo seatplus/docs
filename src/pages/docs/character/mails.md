@@ -34,7 +34,8 @@ The list paginates as you scroll, and its scroll position is preserved when the 
 
 ## One list, not one list per character
 
-Unlike assets, contracts or wallets, this screen does **not** group by character. It is one query:
+Unlike the contracts and wallet screens, this screen does **not** group mail by character. A single
+query returns
 every stored mail that has a recipient among the authorised characters, ordered by timestamp
 descending.
 

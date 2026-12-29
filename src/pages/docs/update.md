@@ -23,16 +23,19 @@ skip, so an intentional breaking change does not arrive as a surprise.
 
 `update` works through these steps:
 
-1. It saves the database to `backups/`, as `./seatplus.sh backup` does.
+1. It saves the database, `compose.yaml` and `seatplus.sh` to `backups/`, as `./seatplus.sh backup`
+   does.
 2. It downloads the new image.
-3. It stops the queue and waits for running jobs. Jobs can take up to 15 minutes. The web interface stays
+3. It replaces `compose.yaml` and `seatplus.sh` with the files from the new version. See
+   [New compose.yaml and seatplus.sh](#new-compose-yaml-and-seatplus-sh).
+4. It stops the queue and waits for running jobs. Jobs can take up to 15 minutes. The web interface stays
    up while they finish.
-4. It upgrades the database with the new image.
-5. It replaces the containers. The web interface is interrupted only for a few seconds.
+5. It upgrades the database with the new image.
+6. It replaces the containers. The web interface is unavailable for only a few seconds.
 
-If the database upgrade fails, the old version keeps running. If the new version does not become healthy,
-`update` prints the exact commands to restore the old version. Run `./seatplus.sh doctor` to see why the
-new version failed.
+If the database upgrade fails, the old version keeps running, and `update` puts the old `compose.yaml`
+and `seatplus.sh` back. If the new version does not become healthy, `update` prints the exact commands
+to restore the old version. Run `./seatplus.sh doctor` to see why the new version failed.
 
 ---
 
@@ -49,13 +52,22 @@ To move to a specific release, set it in `SEATPLUS_IMAGE` and run `./seatplus.sh
 
 ---
 
-## New compose.yaml, Caddyfile or seatplus.sh
+## New compose.yaml and seatplus.sh
 
-These three files are not part of the image, so `update` does not change them. If the release notes
-mention one of these files, repeat
-{% link href="/docs/installation#1-download-the-files" %}step 1 of the installation{% /link %} in the same
-directory. Skip the `mkdir` line. Then run `./seatplus.sh update`. Your `.env` and
-`compose.override.yaml` files stay unchanged.
+Each image contains `compose.yaml` and `seatplus.sh` for that version. `update` copies both files from
+the new image to your directory. `update` never changes `.env` or `compose.override.yaml`. Put your own
+Compose settings into `compose.override.yaml`.
+
+`update` replaces a file only if it matches a version from a Seatplus release. If you changed `compose.yaml` or
+`seatplus.sh` yourself, `update` keeps your file and saves the new version next to it, as
+`compose.yaml.new` or `seatplus.sh.new`. Add the changes from the new file to your file.
+
+{% callout type="note" title="Installed from 5.2.0-rc.4 or older" %}
+The `seatplus.sh` script in these release candidates does not replace any files. Repeat
+{% link href="/docs/installation#1-download-the-files" %}step 1 of the installation{% /link %} once in
+the same directory, without the `mkdir` line, then run `./seatplus.sh update`. You can delete the old
+`Caddyfile`; Seatplus no longer uses it.
+{% /callout %}
 
 ---
 
@@ -67,7 +79,8 @@ You can also update the whole stack with Dockhand or with the following command:
 docker compose pull && docker compose up -d
 ```
 
-Neither method creates a backup, so run `./seatplus.sh backup` first. Compose removes the old containers
+Neither method creates a backup or replaces `compose.yaml` and `seatplus.sh`, so run
+`./seatplus.sh backup` first. Compose removes the old containers
 before the database upgrade, so Seatplus is down until running jobs have finished. If the database
 upgrade fails, Seatplus stays down until you set the old version in `SEATPLUS_IMAGE` and run
 `docker compose up -d`.
@@ -93,10 +106,11 @@ forwarding requests to the unhealthy container. Run `docker compose up -d --wait
 
 ## Go back to the previous version
 
-Set the previous version in `SEATPLUS_IMAGE`, for example `ghcr.io/seatplus/seatplus:5.2.0`, and restore
-the backup that `update` took:
+Set the previous version in `SEATPLUS_IMAGE`, for example `ghcr.io/seatplus/seatplus:5.2.0`. Then copy
+the old files back and restore the backup that `update` took:
 
 ```shell
+cp backups/<the backup update took>/compose.yaml backups/<the backup update took>/seatplus.sh .
 ./seatplus.sh restore backups/<the backup update took>
 ```
 

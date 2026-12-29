@@ -104,11 +104,9 @@ There are four distinct reasons, and telling them apart saves a lot of time:
 Each account's resolved permissions are cached for about five minutes.
 
 Some changes clear that cache immediately: adding or removing a group member, editing what a group
-applies to, and changing SSO scope requirements. Two notable changes do **not**:
-
-- **Changing which permissions a group grants** — up to five minutes.
-- **Linking an additional character to your account** — the record of which characters your account owns
-  stays stale for up to five minutes, so a newly added alt can be missing from pages and pickers.
+applies to, changing SSO scope requirements, linking a new character, and granting a character more ESI
+scopes. **Changing which permissions a group grants** does not clear the cache, so that change takes up to
+five minutes.
 
 If a change appears not to have taken effect, wait five minutes before troubleshooting anything else.
 {% /callout %}

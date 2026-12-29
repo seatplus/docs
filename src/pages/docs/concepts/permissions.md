@@ -94,10 +94,10 @@ alliance gets these permissions".
 rule you could express as criteria.
 
 {% callout type="warning" title="Reconciliation is not continuous" %}
-An automatic group's membership is only recalculated when the `RoleMemberSync` job runs, or when an
-administrator re-saves the group. Nothing runs it on a timer unless you schedule it — see
-[Updating data from ESI](/docs/updating-data). Without that schedule, its only other trigger is a user
-completing an EVE SSO login.
+An automatic group's membership is recalculated when the hourly `RoleMemberSync` job runs and when an
+administrator changes the group. A user's own groups are also recalculated when that user logs in and
+when one of their characters first gets a corporation. See
+[Updating data from ESI](/docs/updating-data).
 
 So an automatic group will not notice that someone joined or left your corporation until one of those
 things happens. If you rely on automatic groups, schedule `RoleMemberSync`.
@@ -222,8 +222,7 @@ group and you cannot find them, this is almost always why.
 The fix is always the same: bring the account back into compliance. See
 [ESI scopes and compliance](/docs/concepts/sso-scopes).
 
-Note that this re-check only runs when the `RoleMemberSync` job runs — which, unless you have scheduled
-it, means only when that user next completes an EVE SSO login. See
+This recheck takes place when the hourly `RoleMemberSync` job runs and when the user logs in. See
 [Updating data from ESI](/docs/updating-data).
 {% /callout %}
 
@@ -253,22 +252,8 @@ their Director role is picked up, and corporation pages start working.
 
 ## The permission reference
 
-{% callout type="warning" title="Most of these cannot currently be granted through the interface" %}
-The Configure screen's permission picker offers only the six permissions defined in the web package's
-own configuration — `view member tracking`, `view member compliance`,
-`member compliance: review user`, `view access control`, `superuser`, `manage manual locations` —
-plus any permission already stored in the database.
-
-The data permissions (`assets`, `contracts`, `wallet_journals`, …) and the recruitment and queue
-permissions are defined in the other packages, and those definitions are never loaded into the picker.
-Because a permission only reaches the database by being saved from that picker, there is no route by
-which they appear: they are documented, checked at runtime, and unofferable.
-
-In practice that means access to the character and corporation data screens comes from **in-game
-corporation roles** or `superuser`, not from these permissions, unless someone inserts them into the
-database directly. The tables below describe what each permission *would* grant, and are accurate about
-what the code checks — treat them as a reference, not as a menu.
-{% /callout %}
+The permission picker on the **Configure** screen offers every permission in the tables below, except
+`corporation_history` and `view access control groups`. No code checks those two.
 
 ### Feature and data permissions
 
@@ -280,7 +265,7 @@ what the code checks — treat them as a reference, not as a menu.
 | `wallet_journals` | Character and corporation wallets |
 | `skills` | Skills and skill queue |
 | `mails` | Mails |
-| `corporation_history` | Corporation history |
+| `corporation_history` | Nothing; not offered in the picker |
 | `members` | Corporation member tracking data |
 
 ### Feature-area permissions
@@ -293,7 +278,7 @@ what the code checks — treat them as a reference, not as a menu.
 | `manage manual locations` | Reviewing and accepting manual location suggestions |
 | `can open or close corporations for recruitment` | Managing job postings |
 | `can accept or deny applications` | The review queue and deciding applications |
-| `queue.manager` | Intended for the Horizon queue dashboard — but the dashboard checks a differently-spelled name (`queue_manager`), so this permission currently grants nothing and Horizon is superuser-only |
+| `queue.manager` | The Horizon queue dashboard |
 
 ### Administrative permissions
 
@@ -301,15 +286,8 @@ what the code checks — treat them as a reference, not as a menu.
 | --- | --- |
 | `view access control` | Viewing the Group hub |
 | `administrate access control groups` | Creating, configuring and deleting groups, and appointing moderators |
-| `view access control groups` | Defined in configuration; the Group hub itself checks `view access control` |
+| `view access control groups` | Nothing; not offered in the picker. The Group hub checks `view access control` |
 | `superuser` | Everything, bypassing all other checks |
-
-{% callout type="note" title="Permissions appear in the picker once they have been used" %}
-There is no seeding step. The feature and data permissions are created in the database the first time
-they are saved onto a group, and the `seatplus:assign:superuser` command creates the `superuser`
-permission along with a managed group to hold it. On a brand-new instance the list is therefore
-shorter than the reference above; entries appear as they are first used.
-{% /callout %}
 
 ---
 
@@ -317,10 +295,6 @@ shorter than the reference above; entries appear as they are first used.
 
 The goal: a group who can see employment observation for every corporation in your alliance, without any
 of them being a Director.
-
-This example uses `view member compliance` deliberately — it is one of the six permissions the picker
-actually offers, so the walkthrough can be completed as written. See the warning above for why the data
-permissions cannot be used this way today.
 
 1. **Control Groups → Create group.**
 2. **Name** it *Alliance Compliance*.
@@ -348,13 +322,4 @@ holds the relevant in-game role — a group-granted corporation shows nothing un
 
 Do not generalise from one page to the other when you are debugging "the permission is granted but the
 page is empty".
-{% /callout %}
-
-{% callout type="warning" title="Some sidebar entries are gated on undefined permissions" %}
-The **Corporation → Wallets** entry is gated on a permission string — `wallets` — that is not defined
-anywhere in Seatplus. Nothing can hold it, so that entry only appears for a superuser or for someone whose
-character holds `Accountant`, `Junior_Accountant` or `Director` in game.
-
-Someone authorised for the page can therefore have no link to it. Give them the direct URL
-`/corporation/wallet`.
 {% /callout %}

@@ -62,6 +62,8 @@ Each stage has two fields:
   read ("Screening", "Interview", "Final"), not internal shorthand.
 - **Who reviews it.** Either **Any recruiter (no group)** — anyone holding
   `can accept or deny applications` for this corporation — or a specific **control group**.
+  For a group stage, Seatplus checks only membership in that group. Use a group whose members you pick
+  yourself, not one that people can join on their own.
 
 Use **+ Add stage** to append, the **×** on a row to remove it, and **Save posting** to persist. A
 posting always keeps at least one stage; the remove button disappears when only one is left.
@@ -105,9 +107,11 @@ applications will land wherever that position now happens to point.
 ## The watchlist
 
 **Manage watchlist** on the posting card lets you register regions, solar systems, and item types,
-groups or categories. During review, matching assets and contracts get their own filtered sub-tab —
-which is how you answer "does this applicant own a supercapital" or "do they have assets in our staging
-system" without a recruiter hunting for it. The badge on the disclosure shows how many entries are
+groups or categories. During review, matching assets and contracts get their own filtered sub-tab.
+If your watchlist includes both places and items, an entry must match at least one place and at least
+one item. For example, selecting "Supercarrier" and your staging system shows only supercarriers in that
+system. To check each separately, use only places or only items. The badge on the disclosure shows how
+many entries are
 configured.
 
 {% callout type="warning" title="A watchlist changes what recruiters see first" %}
@@ -123,7 +127,7 @@ do not need one, leaving it empty gives them the unfiltered list by default.
 
 ## Required ESI scopes
 
-**Manage required SSO scopes** on the posting card sets the corporation's required scopes. Whatever you
+**Manage corporation-wide SSO scopes** on the posting card sets the corporation's required scopes. Whatever you
 select here is what applicants must grant, enforced against the whole account or the single character
 according to the posting's type.
 
@@ -131,25 +135,19 @@ Two scopes are added implicitly, so do not go hunting for them: selecting any co
 requests the corporation-roles scope, and selecting either the corporation wallet or corporation assets
 scope also requests the divisions scope.
 
-{% callout type="warning" title="Saving here rewrites the setting's type to “default”" %}
-This panel writes the same record as **Settings → Server Settings → SSO Setting**, but it always writes
-it as the **default** type — "only characters within this corporation must satisfy these scopes".
+Saving keeps the type of the corporation's existing entry, for example **user**. Only **Settings →
+Server Settings → SSO Setting** can change the type.
 
-If an administrator had configured that corporation as the **user** type — "every character on the
-account of anyone in this corporation" — then pressing **Save posting** silently downgrades it to
-default and narrows enforcement across your whole instance. If your corporation uses the user type,
-manage its scopes from Server Settings and leave this panel alone.
-
-There is a second trap in the picker itself: if the corporation-roles scope is not already selected, the
-panel drops every corporation scope from the form when it opens, and **Save posting** then persists that
-reduced set. Check the selection is what you expect before saving.
+{% callout type="warning" title="Check the selection before you save" %}
+If the corporation-roles scope is not already selected, opening the panel removes all corporation scopes
+from the form. **Save posting** then saves the reduced set of scopes.
 {% /callout %}
 
 {% callout type="note" title="Clearing every scope can remove the corporation from Observation" %}
 Employment observation only lists corporations that have SSO scopes configured — with no requirement
-there is nothing to be compliant against. Clearing the last scope here therefore removes the
-corporation from **Personnel → Observation**, *unless* its alliance has scopes configured, in which case
-it stays.
+there is nothing to check for compliance. If you save the panel with no scopes selected,
+Seatplus asks for confirmation and then deletes the entry, including its type. The corporation then
+disappears from **Personnel → Observation**, *unless* its alliance has scopes configured.
 {% /callout %}
 
 For the full picture of how requirements are computed and what applicants see when they are missing
@@ -166,8 +164,9 @@ Concretely, after closing:
 - The corporation disappears from the Job Portal and nobody can apply to it any more.
 - Applications that were already submitted still exist, still appear in the reviewer queue and
   history, and can still be decided.
-- The stage configuration is gone. If you re-open the posting later you get a fresh single `Open`
-  stage, and any application still in flight is evaluated against that new list.
+- The stage configuration is gone. While the posting is closed, the first acceptance hires the
+  applicant. If you reopen the posting later, you get a single new `Open` stage. Seatplus evaluates
+  any applications still in progress against that new list.
 
 {% callout type="warning" title="Closing a posting strands anyone who has applied to it" %}
 The Job Portal renders a card per *open posting*, and an applicant's status lives on that card. Delete

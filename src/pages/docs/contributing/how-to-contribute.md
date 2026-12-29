@@ -42,7 +42,7 @@ the container image, and the files operators install.
 | `modules/web` | Controllers and services for the web interface |
 | `resources/js` | The Vue frontend: Inertia pages and components |
 | `tests/Browser` | Browser tests against the assembled application |
-| `docker/`, `deploy/` | The production image, `compose.yaml`, `Caddyfile` and `seatplus.sh` |
+| `docker/`, `deploy/` | The production image, `compose.yaml` and `seatplus.sh` |
 | `docs/` | Developer documentation: installation, plugins, and releases |
 
 Dependencies go in one direction. `web` uses `auth`, and `auth` uses `eveapi`, never the reverse.

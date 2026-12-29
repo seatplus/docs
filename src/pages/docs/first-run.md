@@ -3,8 +3,8 @@ title: First run
 description: Sign in for the first time, claim the superuser permission, and do the five configuration steps that make a fresh instance actually work.
 ---
 
-A fresh Seatplus installation has no administrators and requires no ESI scopes. Nothing updates
-automatically. This page takes you from "the containers are running" to a working instance.
+A fresh Seatplus installation has no administrators, requires no ESI scopes, and gives ordinary members
+no access. This page takes you from "the containers are running" to a working instance.
 
 {% .lead %}
 
@@ -53,28 +53,22 @@ Reload the page. You now have the full sidebar, including **Settings**.
 
 ---
 
-## 3. Create the schedules
+## 3. Check the schedules
 
-This is the step people skip, and it is the reason instances look broken. **A fresh installation has no
-schedules**, so once the data fetched at your first sign-in goes stale, nothing refreshes it.
+The installation creates the schedules that keep your copy of EVE's data current. Open
+**Settings → Server Settings → Schedules** and check that these entries exist:
 
-Go to **Settings → Server Settings → Schedules** and add one entry for each job. The dropdown lists them
-by full class name, so match on the last segment:
-
-| Job | Suggested cadence |
+| Job | Schedule |
 | --- | --- |
-| `UpdateCharacter` | hourly |
-| `UpdateCorporation` | hourly |
+| `UpdateCharacter` | every minute |
+| `UpdateCorporation` | every minute |
+| `RoleMemberSync` | hourly |
 | `MaintenanceJob` | daily |
-| `RoleMemberSync` | every 15 minutes |
+| `SdeImportJob` | weekly |
 
-{% callout type="warning" title="Do not skip RoleMemberSync" %}
-`RoleMemberSync` is the job that reconciles control-group membership — it adds and removes automatic-group
-members and deactivates members whose ESI scopes have gone stale. Nothing else runs it on a timer.
-
-Without it, the permission model only reconciles when a user happens to complete an EVE SSO login, so
-automatic groups silently fail to track who joined or left your corporation.
-{% /callout %}
+Keep `UpdateCharacter` scheduled to run every minute. Each run updates only a subset of the characters,
+so each character is updated about once per hour. `RoleMemberSync` adds members to automatic groups
+and removes members from them and deactivates members whose ESI scopes are no longer sufficient.
 
 Then confirm the queue is actually running: the **Horizon worker stats** at the top of Server Settings
 must show an active status. If they do not, no scheduled job will ever execute.
@@ -116,19 +110,14 @@ You are a superuser, so you see everything. Nobody else sees anything until you 
 
 The minimum useful setup is one **automatic** group whose eligibility is your corporation or alliance and
 which applies to that same corporation or alliance. Everyone eligible is then added and removed as they
-join and leave in game — provided you scheduled `RoleMemberSync` in step 3.
+join and leave in game, through the `RoleMemberSync` schedule from step 3.
 
 Then add narrower groups for the teams that need more: HR, compliance, leadership.
 
-{% callout type="warning" title="The data permissions are not offerable in the interface" %}
-The permission picker only lists the six permissions the web package defines — `view member tracking`,
-`view member compliance`, `member compliance: review user`, `view access control`, `superuser`,
-`manage manual locations` — plus anything already in the database. The per-feature data permissions
-(`assets`, `skills`, `wallet_journals` and the rest) are defined in other packages and never reach the
-picker, so you cannot grant them here.
-
-In practice, access to the character and corporation data screens comes from **in-game corporation
-roles** — which is why your CEO and Directors can use the app before you have configured anything. See
+{% callout type="note" title="Data permissions and in-game roles" %}
+The permission picker for a control group lists every permission, including data permissions such as
+`assets`, `skills` and `wallet_journals`. In-game corporation roles also give access to some data
+screens. That is why your CEO and Directors can use the app before you have configured anything. See
 [Permissions and control groups](/docs/concepts/permissions).
 {% /callout %}
 
@@ -151,7 +140,8 @@ described in [Server settings](/docs/server-settings#the-onboarding-wizard).
 
 - [ ] You can sign in with EVE SSO.
 - [ ] Your account holds `superuser`.
-- [ ] Schedules exist for `UpdateCharacter`, `UpdateCorporation`, `MaintenanceJob` and `RoleMemberSync`.
+- [ ] The schedules for `UpdateCharacter`, `UpdateCorporation`, `RoleMemberSync`, `MaintenanceJob` and
+      `SdeImportJob` exist.
 - [ ] Horizon reports an active status on Server Settings.
 - [ ] ESI scope requirements are configured, and your own account is compliant.
 - [ ] At least one control group grants ordinary members access.

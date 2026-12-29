@@ -1,6 +1,6 @@
 ---
 title: Updating data from ESI
-description: How Seatplus keeps its copy of EVE data fresh — the schedules you must create, the queue that runs them, and the on-demand update panel.
+description: How Seatplus keeps its copy of EVE data fresh — the default schedules, the queue that runs them, and the on-demand update panel.
 ---
 
 Seatplus does not read EVE's API when you open a page. It keeps its own copy of your characters' and
@@ -11,58 +11,55 @@ stale or empty, this is the machinery to look at.
 
 ---
 
-## Schedule the four update jobs
+## Schedules
 
-**A fresh installation creates no schedules**, so almost nothing refreshes on its own and most pages
-will drift out of date.
+A new installation already contains these schedules. See them in **Settings → Server Settings →
+Schedules** (superuser only):
 
-One thing does happen without any schedule: when a character authenticates and a new refresh token is
-stored, a full character update is queued immediately. That is why your own data appears right after
-you first sign in — and why an unscheduled instance looks like it works until the data ages.
+| Job | Schedule | What it does |
+| --- | --- | --- |
+| **UpdateCharacter** | every minute | Everything character-scoped: public info, corporation history, assets, corporation roles, contacts, wallet journal and transactions, balance, contracts, skills, skill queue, mail headers |
+| **UpdateCorporation** | every minute | Corporation divisions, member tracking, corporation balance and wallet journal |
+| **RoleMemberSync** | hourly | Reconciles control-group membership: adds and removes automatic-group members, and switches memberships to inactive when an account stops being ESI-compliant |
+| **MaintenanceJob** | daily | Fills in reference data other jobs referred to but did not have: item types, groups and categories, constellations, regions, locations, characters seen only in member tracking, and missing mail bodies |
+| **SdeImportJob** | weekly | Imports EVE's static data export |
 
-Go to **Settings → Server Settings → Schedules** (superuser only) and add a schedule for each of the
-four available jobs.
+{% figure src="/images/settings/schedules.png" alt="The Schedules tab listing scheduled jobs with their cron expressions" caption="Schedules. Each job has one entry with a cron expression." /%}
 
-| Job | What it does |
-| --- | --- |
-| **UpdateCharacter** | Everything character-scoped: public info, corporation history, assets, corporation roles, contacts, wallet journal and transactions, balance, contracts, skills, skill queue, mail headers |
-| **UpdateCorporation** | Corporation divisions, member tracking, corporation balance and wallet journal |
-| **MaintenanceJob** | Fills in reference data other jobs referred to but did not have — item types, groups and categories, constellations, regions, locations, characters seen only in member tracking, and missing mail bodies |
-| **RoleMemberSync** | Reconciles control-group membership: adds and removes automatic-group members, and switches memberships to inactive when an account stops being ESI-compliant |
+The schedule does not determine how often each character is updated. Each run of **UpdateCharacter**
+starts updates for the characters that have waited the longest, at most one sixtieth of all characters.
+Each character is then updated about once per hour, and the load on ESI stays even.
+**Keep UpdateCharacter at every minute.**
+A less frequent schedule leaves characters out.
 
-{% callout type="warning" title="Without RoleMemberSync scheduled, automatic groups barely work" %}
-This is the schedule everyone forgets, and it is the one that makes the permission model behave as
-documented. Nothing else reconciles group membership on a timer — the only other trigger is a user
-completing an EVE SSO login, or an administrator re-saving the group.
+**UpdateCorporation** also runs every minute, but only one corporation update can start per hour due to
+a rate limit.
 
-Leave it unscheduled and an automatic group will not pick up someone who joined your corporation, will
-not drop someone who left, and will not deactivate a member whose ESI scopes went stale, until one of
-those two things happens to occur. Schedule it.
+{% callout type="warning" title="Keep RoleMemberSync scheduled" %}
+RoleMemberSync makes the permission model behave as documented. The job adds people who joined
+your corporation to automatic groups, removes people who left, and deactivates members whose ESI scopes
+are
+no longer sufficient. Without the schedule, a user's groups change only when that user logs in, when a
+character first gets a corporation, or when an administrator changes the group.
 {% /callout %}
 
-Each job takes a cron expression, and the screen offers presets from every minute up to monthly. One
-schedule per job class — saving a second schedule for the same job updates the first.
-
-{% figure src="/images/settings/schedules.png" alt="The Schedules tab listing scheduled jobs with their cron expressions" caption="Schedules. A fresh install shows an empty list; add one entry per job." /%}
-
-A reasonable starting point is **hourly** for UpdateCharacter and UpdateCorporation, **daily** for the
-MaintenanceJob, and **every 15 minutes** for RoleMemberSync.
+Each job takes a cron expression, and the screen offers presets from every minute up to monthly. Each
+job has one schedule: saving a second schedule for the same job updates the first.
 
 {% callout type="note" title="The job dropdown shows class names" %}
-The create form lists the jobs by their fully-qualified PHP class name, such as
-`Seatplus\Eveapi\Jobs\Seatplus\UpdateCharacter` and `Seatplus\Auth\Jobs\RoleMemberSync`. There is no
-friendly label, so match on the last segment.
+The create form lists jobs by their PHP class names, such as
+`Seatplus\Eveapi\Jobs\Seatplus\UpdateCharacter` and `Seatplus\Auth\Jobs\RoleMemberSync`. Use the
+last part of the name to identify the job.
+**SdeImportJob** is not in the list, so do not delete its schedule.
 {% /callout %}
 
-{% callout type="note" title="ESI caches, so scheduling more often does not help" %}
-EVE's API caches most endpoints for at least an hour. Running Update Character every five minutes does
-not get you fresher data — it gets you the same cached response, plus load on your server and on
-CCP's. Match your cadence to the cache, not to your impatience.
-{% /callout %}
+Seatplus also runs these tasks without a schedule entry:
 
-Four things are scheduled for you and need no configuration: character affiliations refresh every five
-minutes, a Horizon metrics snapshot is taken every five minutes, Horizon workers are restarted hourly,
-and old queue batches are pruned daily.
+- Character affiliations are refreshed every five minutes.
+- A Horizon metrics snapshot is taken every five minutes.
+- Horizon workers are restarted every hour.
+- Characters that wait behind an update that can no longer finish are released every hour.
+- Old queue batches are deleted every day.
 
 ---
 
@@ -77,19 +74,19 @@ status reads anything other than active, fix that before investigating any data 
 
 {% figure src="/images/administration/server-settings.png" alt="Server Settings showing Horizon worker stats with worker load, error count and status" caption="Horizon's worker load, error count and status. This is the first place to look when data stops updating." /%}
 
-The number of workers comes from the `QUEUE_WORKERS` variable — see
-[Configuration](/docs/configuration).
+Jobs run in three queues: `high`, `default` and `low`. One worker runs only `high`, so urgent work
+starts at once even when a large update is running. Urgent work includes the role check after a login,
+the update of a new character, and the updates users start with the **Update** button. The other workers
+run all queues, `high` first. Their number comes from `QUEUE_WORKERS`; see
+{% link href="/docs/configuration#queue-workers" %}Configuration{% /link %}.
 
-{% callout type="warning" title="The Horizon dashboard permission is misspelled in Seatplus" %}
-The dashboard checks for a permission named `queue_manager` (underscore), but the only permission
-Seatplus defines is `queue.manager` (dot). The two never match, so the dashboard is reachable by
-superusers only. Granting `queue.manager` has no effect.
-{% /callout %}
+The Horizon dashboard is open to superusers and to users with the `queue.manager` permission.
 
-Scheduled character updates are staggered rather than fired all at once, and a scheduled batch
-re-queues itself a few minutes after finishing. In practice the effective ceiling is **one refresh per
-character per hour**: a rate limiter drops a character batch that arrives while that character has
-already been updated within the hour, rather than queueing it for later.
+To update a single character immediately from the command line, run:
+
+```shell
+docker compose exec web php artisan seatplus:update-character <character_id>
+```
 
 ---
 
@@ -123,21 +120,23 @@ duplicating it.
 Work through these in order:
 
 1. **Is Horizon running?** Check the worker stats on Server Settings. No workers, no updates.
-2. **Are there schedules?** A fresh install has none. Check all four, including `RoleMemberSync`.
+2. **Are the schedules still there?** Check that all five entries in the table above exist and that
+   UpdateCharacter runs every minute.
 3. **Does the token carry the scope?** Without the scope the job is never even queued, so the data
    was never requested. See [ESI scopes and compliance](/docs/concepts/sso-scopes).
 4. **For corporation data, does the right character have the scope?** Member tracking needs a
    Director's token; the corporation wallet needs an `Accountant` or `Junior_Accountant` token.
    Requiring the scope of everyone does not help if no qualifying character granted it.
-5. **Has enough time passed?** ESI's cache is at least an hour on most endpoints.
+5. **Has enough time passed?** Each character is updated about once per hour, and ESI caches most
+   endpoints for at least an hour. To update one entity now, use the **Update** button.
 
 **Settings → Server Performance** lists completed update batches and their statistics, which is the
 quickest way to confirm whether updates are running at all.
 
 {% callout type="warning" title="Do not press Clear Cache to fix stale data" %}
-**Clear Cache** on Server Settings is far more destructive than its name suggests. It flushes the
-whole of Redis — which is also the queue backend — then truncates the job-batch table and deletes
-pending batch-update records.
+**Clear Cache** on Server Settings is far more destructive than its name suggests. The button deletes
+all of Seatplus's keys in Redis, which also holds the queue. Seatplus then deletes the job batches and
+the pending batch-update records.
 
 In practice that means it **destroys every queued and in-flight ESI job**, all Horizon metrics, and
 the record of which updates were running. It also re-fetches nothing, so it cannot fix stale EVE

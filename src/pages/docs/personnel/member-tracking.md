@@ -105,8 +105,9 @@ balances and corporation journals are untouched, so pressing it here will not re
 [Corporation wallet](/docs/corporation/wallet).
 {% /callout %}
 
-The panel only offers corporations where you hold the required in-game role, and re-clicking within the
-hour reports that the job is already queued rather than duplicating it. See
+The panel lists your own corporations where you hold the required in-game role. Expand **Affiliated
+corporations** to see corporations you can access through the `members` permission. If you click again
+within the hour, Seatplus reports that the job is already queued and does not queue a duplicate. See
 [Updating data from ESI](/docs/updating-data) for scheduling and for the usual reasons a page stays empty.
 
 {% callout type="note" title="One Director's token covers the whole corporation" %}

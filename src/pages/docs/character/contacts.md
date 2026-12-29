@@ -82,13 +82,9 @@ the disagreements.
 
 *No contacts* is **not** the empty-contact-list state. A character with no stored contacts never gets a
 card at all, as described below. The message appears inside a card whose **filtered** row list came out
-empty, which happens for two reasons:
-
-- **Only With Standing Offset** is selected and has removed every row. This is the usual one: the filter
-  is strict, and a character who agrees with their corporation and alliance on everything filters down
-  to nothing at all.
-- The contacts have not arrived yet. They load after the page frame, so for a moment the card exists
-  with an empty list.
+empty because **Only With Standing Offset** is selected and filters out every row. The filter is
+strict. If a character agrees with their corporation and alliance on every standing, no rows remain.
+While the contacts load, the page shows placeholders instead of cards.
 
 Switch the filter back to **All contacts** before concluding anything from it.
 

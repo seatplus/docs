@@ -92,13 +92,6 @@ Seatplus only knows a character's in-game roles if that character's token carrie
 corporation never appears. See [ESI scopes and compliance](/docs/concepts/sso-scopes) and
 [Permissions and control groups](/docs/concepts/permissions).
 
-{% callout type="warning" title="The sidebar entry and the page disagree" %}
-The page itself accepts the `wallet_journals` permission, but the **Corporation → Wallets** menu
-entry is shown for the permission named `wallets` or for an `Accountant` / `Junior_Accountant` /
-`Director` role. If you give a group `wallet_journals` and nothing else, its members can open
-`/corporation/wallet` directly but will not find a link to it in the sidebar.
-{% /callout %}
-
 ## The balance chart
 
 The chart plots the **average balance per calendar day**, taken from the division's journal entries,
@@ -126,8 +119,9 @@ missing, or wait for the next run of an existing one. See
 [Updating data from ESI](/docs/updating-data).
 {% /callout %}
 
-The panel behind **Update** only lists corporations where you hold the required in-game role, and
-re-clicking within the hour reports that the job is already queued rather than duplicating it. For
+The panel behind **Update** lists your own corporations where you hold the required in-game role. Expand
+**Affiliated corporations** to see corporations you can access through `wallet_journals`. If you click
+again within the hour, Seatplus reports that the job is already queued and does not queue a duplicate. For
 scheduling, the queue and the usual reasons data goes missing, see
 [Updating data from ESI](/docs/updating-data).
 

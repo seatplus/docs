@@ -44,7 +44,7 @@ Each row has an **Impersonate** button.
 
 Impersonating an account shows you Seatplus exactly as that user sees it — the same sidebar, the same
 permissions, the same empty pages. It is the fastest way to answer "why can this person not see X".
-Leave impersonation through **Stop impersonating**.
+To end the impersonation, click **Stop** in the banner at the top.
 
 {% callout type="warning" title="Impersonation is unaudited" %}
 Impersonating a user is not logged or announced anywhere, and while impersonating you act with that
@@ -66,8 +66,7 @@ requirements combine, how compliance is computed, and what a non-compliant user 
 
 ## Schedules
 
-The cron schedules that keep your copy of EVE's data current. **A fresh installation has none**, and
-until you add them very little updates on its own.
+Keep all five cron schedules created during installation. They keep your copy of EVE's data current.
 
 This tab is covered in full on [Updating data from ESI](/docs/updating-data).
 

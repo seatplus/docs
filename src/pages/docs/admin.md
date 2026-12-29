@@ -85,13 +85,14 @@ before you store or move them.
 ./seatplus.sh backup
 ```
 
-This command writes the database and its version to a new directory under `backups/`, for example
-`backups/20270101T120000Z-5.2.0`. `./seatplus.sh update` does the same before it changes anything.
+This command writes the database, its version, `compose.yaml` and `seatplus.sh` to a new directory under
+`backups/`, for example `backups/20270101T120000Z-5.2.0`. `./seatplus.sh update` does the same before it changes anything.
 Sessions, caches and waiting jobs are not included; Seatplus creates them again.
 
 {% callout type="warning" title="A backup does not contain APP_KEY" %}
-Keep a copy of `APP_KEY` separately, outside the server. The EVE refresh tokens in a backup are useless
-without the key that encrypted them. See [APP_KEY](#app-key).
+On the same server, `.env` still holds the key, so you can restore the backup as is. On a new server,
+you also need your copy of `APP_KEY`. Store the copy separately from the server. You cannot use the EVE
+refresh tokens in a backup without the key that encrypted them. See [APP_KEY](#app-key).
 {% /callout %}
 
 What the script does not do for you:

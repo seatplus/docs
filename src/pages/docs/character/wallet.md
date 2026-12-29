@@ -14,8 +14,8 @@ signed-in user reaches it and sees their own characters; the permission is what 
 
 **ESI scope required:** `esi-wallet.read_character_wallet.v1`.
 
-For corporation wallets — a different permission, different scopes and a corporation role requirement —
-see [Corporation wallet](/docs/corporation/wallet).
+Corporation wallets require the same permission, different scopes, and a corporation role.
+See [Corporation wallet](/docs/corporation/wallet).
 
 ---
 
@@ -105,21 +105,9 @@ is known. The chart loads after the rest of the page, so it appears a moment lat
 
 ## Selecting characters
 
-By default you get **your own characters**, one set of cards each. **Select Character** is meant to widen
+By default, you see one set of cards for each of **your own characters**. **Select Character** widens
 that to the characters a role grants you `wallet_journals` over — plus, as on every character page, any
 character with an **open application to you**, which needs no role at all.
-
-{% callout type="warning" title="The character picker on this page cannot build its list" %}
-The picker narrows its candidates by looking up a relation named after the permission string, which is
-also what normally hides characters with no stored data of that type from the list. On this page the
-permission is `wallet_journals` while the relation on the character model is `walletJournals`, and
-nothing maps one name to the other — so there is no relation for the filter to resolve.
-
-Expect the picker's list request to **fail** rather than return characters. The page itself is unaffected
-and still shows your own characters. In the meantime you can reach a wallet you are authorised for by
-putting `character_ids` in the URL by hand: the query still authorises every id it is given, so this
-grants you nothing you were not already entitled to.
-{% /callout %}
 
 Whatever route you take, the selection is only a filter — a `character_id` you are not authorised for is
 dropped by the query. See [Characters and accounts](/docs/concepts/characters-and-accounts).

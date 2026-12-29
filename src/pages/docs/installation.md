@@ -26,30 +26,20 @@ callback URL `https://seatplus.example.com/auth/eve/callback`. Use your own doma
 
 ## 1. Download the files
 
-Seatplus needs four files from the release: `compose.yaml`, `Caddyfile`, `seatplus.sh` and an example
-`.env`. Put them in a separate directory. From that directory, run every command on this page and in the
-rest of the administration documentation.
+Seatplus needs three files from the release: `compose.yaml`, `seatplus.sh` and an example `.env`. Put
+them in a separate directory. From that directory, run every command on this page and in the rest of the
+administration documentation.
 
 ```shell
 mkdir seatplus && cd seatplus
 release=https://github.com/seatplus/core/releases/latest/download
-for file in compose.yaml Caddyfile seatplus.sh; do curl -fsSLO "$release/$file"; done
+for file in compose.yaml seatplus.sh; do curl -fsSLO "$release/$file"; done
 curl -fsSL -o .env.example "$release/env.example"
 chmod 755 seatplus.sh
-chmod 644 Caddyfile
 ```
 
-{% callout type="warning" title="Until 5.2.0 is released" %}
-The `latest` address above does not work while only pre-releases are available. Use the address of the
-pre-release instead:
-
-```shell
-release=https://github.com/seatplus/core/releases/download/5.2.0-rc.1
-```
-
-The `.env.example` file for a pre-release pins `SEATPLUS_IMAGE` to that pre-release. After 5.2.0 is
-released, set `SEATPLUS_IMAGE=ghcr.io/seatplus/seatplus:5` in `.env` to get updates.
-{% /callout %}
+Later, `./seatplus.sh update` replaces `compose.yaml` and `seatplus.sh` with the files from each new
+version. See {% link href="/docs/update" %}Update{% /link %}.
 
 ---
 

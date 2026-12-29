@@ -10,7 +10,8 @@ contains, how to inspect an applicant, and exactly what happens when you submit 
 
 **Permission required:** `can accept or deny applications`, for the applicant's corporation. An
 in-game **Director** role in that corporation works as an alternative. On top of that, you must be
-in the control group that owns the application's current stage.
+in the control group that owns the application's current stage. A stage without a group requires the
+permission itself; the Director role is not enough there.
 
 ---
 
@@ -23,7 +24,8 @@ you:
 1. **Corporation scope.** Do you hold `can accept or deny applications` for the applicant's
    corporation (or are you a Director there)?
 2. **The stage gate.** Is the application's *current* stage assigned to a control group you belong
-   to? A stage set to *Any recruiter (no group)* passes for everyone who cleared check 1.
+   to? For a stage set to *Any recruiter (no group)*, you pass the check if you hold
+   `can accept or deny applications`.
 
 Each row shows the applicant, whether the application is account-wide or how many characters it
 covers, the corporation, a **Stage _n_ of _m_: name** pill, and a **Review** button. Below the
@@ -115,23 +117,22 @@ applicant the never-updated case is the usual one.
 ### Comments
 
 The Log tab has a **Leave a comment** box. Comments are internal — applicants never see them — and
-they do **not** advance the application. Only a decision does.
+they do **not** advance the application. Only a decision does. Once you comment, the applicant can no
+longer withdraw the application.
 
 ### Impersonate
 
 For an account-wide application that is still open, the header offers **Impersonate**, which lets you
 view Seatplus as the applicant sees it. A banner appears at the bottom of the screen while you are
-impersonating; leave through its **Stop** link. It is not offered for single-character applications or
-for settled ones.
+impersonating; click its **Stop** button to return to the page where you started. Impersonation is
+unavailable for single-character applications, for settled applications, or while you are already
+impersonating
+someone.
 
-{% callout type="warning" title="Impersonation is not scoped to your corporation" %}
-Unlike every other action on this screen, impersonation performs **no corporation check**. Anyone
-holding `can accept or deny applications` — for any corporation at all — can impersonate any applicant
-with an open whole-account application anywhere on the instance, and then acts with that person's full
-permissions.
-
-This is the widest capability the recruitment permission carries. Grant it deliberately, and prefer
-narrower control groups over handing it out broadly.
+{% callout type="warning" title="Impersonation acts with the applicant's permissions" %}
+While impersonating the applicant, you can see and do everything the applicant can. Seatplus allows
+impersonation only for recruiters at the corporation the applicant applied to and only while the
+application is open.
 {% /callout %}
 
 ---
@@ -171,25 +172,10 @@ the single most common recruitment mistake.
 
 ### What happens to your access afterwards
 
-Deciding an application does **not** close your window into the applicant's data.
-
-Two different access paths are at work, and they behave differently:
-
-- The **general fallback** that lets a recruiter read an applicant's character pages without the usual
-  per-feature permission is limited to applications that are still open, and is cached for 15 minutes.
-- The **application detail screen itself** — this page, with its assets, wallet, mails, contacts and
-  skills tabs — is gated only on the application id plus your affiliation with the corporation. There
-  is no status check. A rejected or accepted application remains fully openable, indefinitely, and the
-  **History** list on the Reviews screen links straight to it with a **View** button.
-
-{% callout type="warning" title="Rejecting an applicant does not revoke your access to their data" %}
-If you tell your members that a rejected application ends recruiters' visibility of their wallet,
-mails and assets, that promise is not true. Any recruiter affiliated with the corporation can reopen a
-settled application and browse the same inspection tabs, for as long as the application row exists.
-
-Treat `can accept or deny applications` as a lasting grant over everyone who has ever applied, and
-scope who holds it accordingly.
-{% /callout %}
+Deciding an application ends your access to the applicant's data. Once the application is accepted or
+rejected, its detail screen with the assets, wallet, mails, contacts and skills tabs returns an error,
+and impersonation is no longer offered. The **History** list on the Reviews screen keeps the decision
+record but provides no link back to the inspection tabs.
 
 Visibility of a hired member as an *employee* is a separate thing, through **Personnel → Observation**
 and the `view member compliance` permission. Note that Observation lists members by their **in-game

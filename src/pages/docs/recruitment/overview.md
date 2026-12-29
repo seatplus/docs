@@ -68,10 +68,13 @@ Being a recruiter is therefore two independent things: **permission** (which cor
 recruit for) and **control-group membership** (which stages you may decide). A user with the
 permission but in none of the stage groups sees an empty queue.
 
-{% callout type="warning" title="Two recruitment actions are not corporation-scoped" %}
-Impersonating an applicant and triggering an on-demand character update are gated on the
-`can accept or deny applications` permission alone, with no corporation check. A recruiter for one
-corporation can use both against applicants of another. See
+A stage without a group (*Any recruiter*) requires the `can accept or deny applications` permission
+itself. A Director without the permission cannot decide applications at such a stage, including the
+default `Open` stage.
+
+{% callout type="note" title="Recruiter access ends with the decision" %}
+Recruiters see an applicant's data only while the application is open. Once the application is accepted
+or rejected, recruiters can no longer view the detail screen or impersonate the applicant. See
 [Reviewing applications](/docs/recruitment/reviewing).
 {% /callout %}
 

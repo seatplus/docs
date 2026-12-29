@@ -101,7 +101,8 @@ Your progress appears inline on the same posting card in the Job Portal — ther
 {% figure src="/images/recruitment/my-application.png" alt="A Job Portal posting card for an application under review, showing the Under review pill and Stage 2 of 2" caption="An application that has cleared its first stage. Recruiters' internal comments are never shown here — only the decisions themselves." /%}
 
 Recruiters can leave comments on your application while reviewing it. Those comments are internal
-and are **never** surfaced in your timeline.
+and are **never** shown in your timeline. Once a recruiter comments, you can no longer withdraw. See
+[Withdrawing](#withdrawing).
 
 {% callout type="warning" title="Check back yourself — nothing will tell you" %}
 There is no email, no in-app notification and no Discord integration. The Job Portal is the only
@@ -113,9 +114,13 @@ apply.
 
 ## Withdrawing
 
-**Withdraw application** appears on the card while the application is still under review. It
-deletes the application outright — there is no "withdrawn" state kept on file. If you applied with
-several characters as a group, withdrawing removes the whole group.
+**Withdraw application** appears on the card until a recruiter reacts to your application. A comment
+or a decision at any stage counts as a reaction. After that, the card says "A recruiter is already
+working on this application, so you can no longer withdraw it." The same rule applies to **Remove
+Application** in the onboarding wizard.
+
+Withdrawing deletes the application outright. Seatplus keeps no "withdrawn" state on file. If you
+applied with several characters as a group, withdrawing removes the whole group.
 
 After withdrawing you can apply again immediately, and the corporation's scope requirement drops off
 your account.

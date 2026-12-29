@@ -35,7 +35,7 @@ Compose recreates only the containers whose settings changed.
 | `HTTP_BIND`         | Address that port listens on; `0.0.0.0` for your own proxy | `127.0.0.1` |
 | `TRUSTED_PROXIES`   | Reverse proxies whose forwarded headers Seatplus believes | empty |
 | `COMPOSE_PROFILES`  | `proxy` starts the included Caddy | empty |
-| `QUEUE_WORKERS`     | Jobs that run at the same time | `4` |
+| `QUEUE_WORKERS`     | Number of jobs that run at the same time (at least 2) | `4` |
 
 {% callout type="warning" title="DB_PASSWORD cannot be changed in .env" %}
 The database keeps the password set on the first run. Changing `DB_PASSWORD` afterward locks Seatplus out
@@ -112,6 +112,10 @@ links when `APP_URL` uses `https`.
 Every piece of data Seatplus holds is fetched by a queued job, so this variable directly controls how
 fast your instance updates. Increase the worker count if update batches are backing up. Decrease the
 count if the host is struggling. Adding workers slows updates when the host cannot keep up.
+
+One worker runs only urgent jobs, such as the role check after login and updates users start with the
+**Update** button. The other workers run all jobs, starting with urgent jobs. Set the value to at least
+`2`. Even with `1`, Seatplus starts one worker for all jobs in addition to the worker for urgent jobs.
 
 Check the queue's health before you touch this number. See
 {% link href="/docs/updating-data" %}Updating data from ESI{% /link %}.
