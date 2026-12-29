@@ -156,8 +156,7 @@ that data was never fetched. That is a compliance finding, not a fault.
 
 {% callout type="warning" title="Item contents and contract details do not open here" %}
 If you hold only `view member compliance` or the Director role, opening the contents of an item or the
-details of a contract from **Inspect** fails with a 403 error. The lists on the tabs work. This is a
-known limitation of Seatplus 5.2.
+details of a contract from **Inspect** fails with a 403 error. The lists on the tabs work.
 {% /callout %}
 
 ### Sub-tabs on the Assets and Contracts tabs

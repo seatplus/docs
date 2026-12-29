@@ -62,13 +62,6 @@ Compose settings into `compose.override.yaml`.
 `seatplus.sh` yourself, `update` keeps your file and saves the new version next to it, as
 `compose.yaml.new` or `seatplus.sh.new`. Add the changes from the new file to your file.
 
-{% callout type="note" title="Installed from 5.2.0-rc.4 or older" %}
-The `seatplus.sh` script in these release candidates does not replace any files. Repeat
-{% link href="/docs/installation#1-download-the-files" %}step 1 of the installation{% /link %} once in
-the same directory, without the `mkdir` line, then run `./seatplus.sh update`. You can delete the old
-`Caddyfile`; Seatplus no longer uses it.
-{% /callout %}
-
 ---
 
 ## Update without the script

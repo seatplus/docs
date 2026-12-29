@@ -64,11 +64,6 @@ inspection. A reviewer looking at somebody else's assets cannot file suggestions
 Seatplus refuses a suggestion only if the location is already resolved as a station or a structure.
 The form then shows the reason.
 
-{% callout type="warning" title="Seatplus 5.2.0 refuses every suggestion" %}
-In 5.2.0, the form rejects every suggestion from an asset card and shows no reason. Update to 5.2.1 or
-newer to suggest names.
-{% /callout %}
-
 ## Reviewing suggestions
 
 **Settings → Manual Locations** lists every outstanding suggestion, grouped by location id, with
